@@ -88,6 +88,11 @@ document.addEventListener('DOMContentLoaded', () => {
   initPartnerView();
   initAuthFlow();
   initModal();
+
+  // If redirected from admin.html without session, open unified login directly
+  if (new URLSearchParams(window.location.search).get('login') === '1') {
+    openAuthScreen('login');
+  }
 });
 
 /**
@@ -1000,7 +1005,49 @@ function initPartnerView() {
 const ANALYSIS_STORAGE_KEY = 'giro_pending_analysis_v1';
 const REGISTRATIONS_KEY = 'giro_registrations_v1';
 const BLOCKED_CPFS_KEY = 'giro_blocked_cpfs_v1';
+const ACCOUNTS_KEY = 'giro_accounts_v1';
 let openAuthScreen = () => {};
+
+function saveLocalAccount(account) {
+  try {
+    const list = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '[]');
+    const next = Array.isArray(list) ? list : [];
+    const key = String(account.contact || '').trim().toLowerCase();
+    const filtered = next.filter((a) => String(a.contact || '').trim().toLowerCase() !== key);
+    filtered.unshift(account);
+    localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(filtered));
+  } catch {
+    // Ignore
+  }
+}
+
+function findLocalAccount(contact, password) {
+  try {
+    const list = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '[]');
+    if (!Array.isArray(list)) return null;
+    const key = String(contact || '').trim().toLowerCase();
+    return list.find(
+      (a) => String(a.contact || '').trim().toLowerCase() === key && String(a.password) === String(password)
+    );
+  } catch {
+    return null;
+  }
+}
+
+function findLatestRegistration(account) {
+  try {
+    const list = JSON.parse(localStorage.getItem(REGISTRATIONS_KEY) || '[]');
+    if (!Array.isArray(list)) return null;
+    const cpfDigits = String(account.cpf || '').replace(/\D/g, '');
+    return list.find(
+      (r) =>
+        (account.regId && r.id === account.regId) ||
+        (cpfDigits && String(r.cpf || '').replace(/\D/g, '') === cpfDigits)
+    );
+  } catch {
+    return null;
+  }
+}
 
 function getBlockedCpfInfo(cpfRaw) {
   try {
@@ -1506,12 +1553,14 @@ function initAuthFlow() {
         return;
       }
 
-      // Direct Admin shortcut if logging in with configured admin credentials
+      // Unified login routing by user role (Admin, Ciclista, Loja, Cliente)
       if (mode === 'login') {
         const cfg = window.GIRO_CONFIG || {};
         const typedContact = (document.getElementById('loginContactInput')?.value || '')
           .trim()
           .toLowerCase();
+
+        // 1. Admin -> Painel Admin
         if (
           cfg.adminEmail &&
           cfg.adminPassword &&
@@ -1522,6 +1571,40 @@ function initAuthFlow() {
           window.location.href = 'admin.html';
           return;
         }
+
+        // 2. Registered local accounts -> Route to each role's screen
+        const acc = findLocalAccount(typedContact, password);
+        if (acc) {
+          if (acc.role === 'bike') {
+            const latest = findLatestRegistration(acc) || acc;
+            savePendingAnalysis(latest);
+            populateAnalysisScreen(latest);
+            showStep('analysis-pending');
+            return;
+          }
+          const doneTitle = document.getElementById('authDoneTitle');
+          const doneDesc = document.getElementById('authDoneDesc');
+          if (acc.role === 'store') {
+            if (doneTitle) doneTitle.textContent = `${acc.storeName || 'Sua loja'} — Acesso via App`;
+            if (doneDesc) {
+              doneDesc.textContent =
+                'Lojas e comércios operam pelo aplicativo GIRO para receber pedidos dos clientes e chamar ciclistas.';
+            }
+          } else {
+            const firstName = (acc.name || 'você').split(/\s+/)[0];
+            if (doneTitle) doneTitle.textContent = `Olá, ${firstName}.`;
+            if (doneDesc) {
+              doneDesc.textContent =
+                'Como cliente, você pede produtos diretamente dos comércios cadastrados da cidade e o comércio aciona um ciclista do GIRO.';
+            }
+          }
+          showStep('auth-done');
+          return;
+        }
+
+        setError(currentKey, 'Telefone/e-mail ou senha não encontrados.');
+        input?.focus();
+        return;
       }
 
       if (mode === 'bike') {
@@ -1540,6 +1623,15 @@ function initAuthFlow() {
           createdAt: Date.now()
         };
         appendRegistrationToAdmin(record);
+        saveLocalAccount({
+          role: 'bike',
+          regId: record.id,
+          name: record.name,
+          cpf: record.cpf,
+          age: record.age,
+          contact: record.contact,
+          password
+        });
         savePendingAnalysis(record);
         populateAnalysisScreen(record);
         showStep('analysis-pending');
@@ -1561,6 +1653,15 @@ function initAuthFlow() {
           createdAt: Date.now()
         };
         appendRegistrationToAdmin(record);
+        saveLocalAccount({
+          role: 'store',
+          regId: record.id,
+          storeName: record.storeName,
+          ownerName: record.ownerName,
+          cpf: record.cpf,
+          contact: record.cpf,
+          password
+        });
 
         const doneTitle = document.getElementById('authDoneTitle');
         const doneDesc = document.getElementById('authDoneDesc');
@@ -1578,17 +1679,13 @@ function initAuthFlow() {
 
       if (mode === 'client') {
         const name = document.getElementById('clientNameInput')?.value.trim() || 'você';
+        const contact = document.getElementById('clientContactInput')?.value.trim() || '';
+        saveLocalAccount({ role: 'client', name, contact, password });
         const firstName = name.split(/\s+/)[0];
         if (doneTitle) doneTitle.textContent = `Bem-vindo ao GIRO, ${firstName}.`;
         if (doneDesc) {
           doneDesc.textContent =
             'Como cliente, você solicita produtos diretamente dos comércios cadastrados da cidade. O dono da loja recebe seu pedido com valor e endereço e chama um ciclista do GIRO para entregar.';
-        }
-      } else {
-        if (doneTitle) doneTitle.textContent = 'Acesso via aplicativo GIRO.';
-        if (doneDesc) {
-          doneDesc.textContent =
-            'Ciclistas e comércios operam exclusivamente pelo app GIRO. Clientes podem pedir produtos diretamente das lojas cadastradas assim que sua região abrir.';
         }
       }
 

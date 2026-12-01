@@ -17,55 +17,7 @@
   <link rel="stylesheet" href="css/admin.css">
 </head>
 <body>
-  <!-- Admin Login Gate -->
-  <div class="admin-auth-gate" id="adminAuthGate">
-    <div class="admin-auth-card">
-      <div class="admin-auth-brand">
-        <img src="assets/images/giro-logo.png" alt="GIRO" class="brand-logo" width="90" height="21">
-        <span class="admin-tag">Admin</span>
-      </div>
-
-      <h1 class="admin-auth-title">Acesso administrativo</h1>
-      <p class="admin-auth-sub">Entre com seu e-mail e senha de administrador para gerenciar cadastros e entregas.</p>
-
-      <form id="adminLoginForm" novalidate>
-        <div class="admin-field">
-          <label for="adminEmailInput" class="form-label">E-mail</label>
-          <input
-            type="email"
-            id="adminEmailInput"
-            class="admin-input"
-            placeholder="admin@giro.app"
-            autocomplete="username"
-            required
-          >
-        </div>
-
-        <div class="admin-field">
-          <label for="adminPasswordInput" class="form-label">Senha</label>
-          <input
-            type="password"
-            id="adminPasswordInput"
-            class="admin-input"
-            placeholder="Digite sua senha"
-            autocomplete="current-password"
-            required
-          >
-        </div>
-
-        <p class="form-error" id="adminLoginError" aria-live="polite"></p>
-
-        <button type="submit" class="btn-approve btn-full-admin">
-          <span>Entrar no painel</span>
-          <i data-lucide="arrow-right"></i>
-        </button>
-      </form>
-
-      <a href="index.html" class="admin-auth-back">Voltar para o site</a>
-    </div>
-  </div>
-
-  <div class="admin-shell" id="adminShell" hidden>
+  <div class="admin-shell" id="adminShell">
     <!-- Sidebar -->
     <aside class="admin-sidebar" id="adminSidebar" aria-label="Menu administrativo">
       <div class="sidebar-top">
