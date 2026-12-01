@@ -31,6 +31,8 @@ let pickupCoords = REGIONS[0].pickup;
 let dropoffCoords = null; // Starts empty/unmarked as requested
 let pickupMarker = null;
 let dropoffMarker = null;
+let routeAnimFrame = null;
+let activeRouteMetrics = null;
 
 document.addEventListener('DOMContentLoaded', () => {
   if (window.lucide) {
@@ -145,8 +147,34 @@ function initRealMap3D() {
       layout: { 'line-join': 'round', 'line-cap': 'round' },
       paint: {
         'line-color': '#A8F22A',
-        'line-width': 4.5,
-        'line-opacity': 0.98
+        'line-width': 4,
+        'line-opacity': 0.72
+      }
+    });
+
+    // Register crisp directional chevron arrow icon for animated route flow
+    registerRouteArrowIcon();
+
+    mapInstance.addSource('giro-route-arrows', {
+      type: 'geojson',
+      data: { type: 'FeatureCollection', features: [] }
+    });
+
+    mapInstance.addLayer({
+      id: 'giro-route-arrows-layer',
+      type: 'symbol',
+      source: 'giro-route-arrows',
+      layout: {
+        'icon-image': 'giro-route-arrow',
+        'icon-size': 0.56,
+        'icon-rotate': ['get', 'bearing'],
+        'icon-rotation-alignment': 'map',
+        'icon-pitch-alignment': 'map',
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true
+      },
+      paint: {
+        'icon-opacity': ['get', 'opacity']
       }
     });
 
@@ -385,6 +413,8 @@ async function updateMarkersAndRoute() {
         geometry
       });
 
+      startRouteArrowAnimation(geometry.coordinates);
+
       const bounds = new mapboxgl.LngLatBounds();
       geometry.coordinates.forEach((coord) => bounds.extend(coord));
       const routeBearing = computeBearing(pickupCoords, dropoffCoords);
@@ -405,6 +435,7 @@ async function updateMarkersAndRoute() {
       etaBadge.hidden = false;
     }
   } else {
+    stopRouteArrowAnimation();
     if (mapLoaded && mapInstance.getSource('giro-route')) {
       mapInstance.getSource('giro-route').setData({
         type: 'FeatureCollection',
@@ -415,6 +446,150 @@ async function updateMarkersAndRoute() {
       etaBadge.hidden = true;
     }
   }
+}
+
+/**
+ * Draws a crisp glowing directional chevron onto an offscreen canvas for Mapbox.
+ */
+function registerRouteArrowIcon() {
+  if (!mapInstance || mapInstance.hasImage('giro-route-arrow')) return;
+  const size = 48;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+
+  // Subtle dark halo for crisp contrast over the bright route line
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  ctx.strokeStyle = 'rgba(8, 10, 8, 0.9)';
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.moveTo(12, 32);
+  ctx.lineTo(24, 14);
+  ctx.lineTo(36, 32);
+  ctx.stroke();
+
+  // Bright white-green chevron pointing North (0 deg bearing)
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineWidth = 5.5;
+  ctx.beginPath();
+  ctx.moveTo(12, 32);
+  ctx.lineTo(24, 14);
+  ctx.lineTo(36, 32);
+  ctx.stroke();
+
+  const imgData = ctx.getImageData(0, 0, size, size);
+  mapInstance.addImage('giro-route-arrow', imgData, { pixelRatio: 2 });
+}
+
+/**
+ * Precomputes cumulative segment lengths & bearings along the real street polyline.
+ */
+function buildRouteMetrics(coords) {
+  const segments = [];
+  let total = 0;
+  for (let i = 0; i < coords.length - 1; i++) {
+    const a = coords[i];
+    const b = coords[i + 1];
+    const len = estimateDistanceKm(a, b);
+    if (len <= 0) continue;
+    const bearing = computeCompassBearing(a, b);
+    segments.push({ a, b, start: total, end: total + len, len, bearing });
+    total += len;
+  }
+  return { segments, total };
+}
+
+function sampleRouteAt(metrics, fraction) {
+  const target = Math.max(0, Math.min(1, fraction)) * metrics.total;
+  for (let i = 0; i < metrics.segments.length; i++) {
+    const seg = metrics.segments[i];
+    if (target <= seg.end || i === metrics.segments.length - 1) {
+      const t = seg.len > 0 ? Math.max(0, Math.min(1, (target - seg.start) / seg.len)) : 0;
+      return {
+        coord: [
+          seg.a[0] + (seg.b[0] - seg.a[0]) * t,
+          seg.a[1] + (seg.b[1] - seg.a[1]) * t
+        ],
+        bearing: seg.bearing
+      };
+    }
+  }
+  return null;
+}
+
+function computeCompassBearing([lng1, lat1], [lng2, lat2]) {
+  const toRad = (d) => (d * Math.PI) / 180;
+  const dLng = toRad(lng2 - lng1);
+  const y = Math.sin(dLng) * Math.cos(toRad(lat2));
+  const x =
+    Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) -
+    Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(dLng);
+  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+}
+
+function stopRouteArrowAnimation() {
+  if (routeAnimFrame) {
+    cancelAnimationFrame(routeAnimFrame);
+    routeAnimFrame = null;
+  }
+  activeRouteMetrics = null;
+  if (mapInstance && mapLoaded && mapInstance.getSource('giro-route-arrows')) {
+    mapInstance.getSource('giro-route-arrows').setData({
+      type: 'FeatureCollection',
+      features: []
+    });
+  }
+}
+
+/**
+ * Animates a continuous stream of directional arrows flowing from pickup to dropoff.
+ */
+function startRouteArrowAnimation(coords) {
+  stopRouteArrowAnimation();
+  if (!coords || coords.length < 2) return;
+
+  activeRouteMetrics = buildRouteMetrics(coords);
+  if (!activeRouteMetrics.total || !activeRouteMetrics.segments.length) return;
+
+  const arrowCount = Math.max(5, Math.min(12, Math.round(activeRouteMetrics.total * 10)));
+  const cycleMs = 3400;
+  let startTime = null;
+
+  const tick = (now) => {
+    if (!activeRouteMetrics || !mapInstance || !mapLoaded) return;
+    if (!startTime) startTime = now;
+    const progress = ((now - startTime) % cycleMs) / cycleMs;
+
+    const features = [];
+    for (let i = 0; i < arrowCount; i++) {
+      const f = (progress + i / arrowCount) % 1;
+      // Smooth fade-in at pickup and fade-out near dropoff
+      const edgeFade = Math.min(1, f * 10, (1 - f) * 10);
+      const sample = sampleRouteAt(activeRouteMetrics, f);
+      if (sample) {
+        features.push({
+          type: 'Feature',
+          geometry: { type: 'Point', coordinates: sample.coord },
+          properties: {
+            bearing: sample.bearing,
+            opacity: Number((edgeFade * 0.96).toFixed(2))
+          }
+        });
+      }
+    }
+
+    const src = mapInstance.getSource('giro-route-arrows');
+    if (src) {
+      src.setData({ type: 'FeatureCollection', features });
+    }
+
+    routeAnimFrame = requestAnimationFrame(tick);
+  };
+
+  routeAnimFrame = requestAnimationFrame(tick);
 }
 
 function computeBearing([lng1, lat1], [lng2, lat2]) {

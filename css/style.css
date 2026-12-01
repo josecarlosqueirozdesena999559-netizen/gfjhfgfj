@@ -322,6 +322,7 @@ ul {
 
 .route-box {
   position: relative;
+  margin-top: 26px;
 }
 
 .address-suggestions {
