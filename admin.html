@@ -146,31 +146,26 @@
         <section class="admin-section is-active" id="sec-dashboard">
           <div class="kpi-strip" id="dashboardKpis"></div>
 
-          <div class="dash-grid">
-            <div class="dash-panel">
-              <div class="dash-panel-head">
-                <div>
-                  <h2 class="block-title">Ciclistas aguardando análise</h2>
-                  <p class="block-sub">Apenas cadastros de bicicleta passam por verificação.</p>
-                </div>
-                <button type="button" class="btn-open-folder-sm" data-jump-section="cadastros">
-                  Ver todas as pastas
-                </button>
+          <div class="table-card">
+            <div class="table-card-head">
+              <div>
+                <h2 class="table-card-title">Resumo da plataforma</h2>
+                <p class="table-card-sub">Distribuição geral por módulo da operação GIRO.</p>
               </div>
-              <div class="dash-list" id="dashPendingBikes"></div>
             </div>
-
-            <div class="dash-panel">
-              <div class="dash-panel-head">
-                <div>
-                  <h2 class="block-title">Últimas entregas</h2>
-                  <p class="block-sub">Pedidos solicitados por comércios locais.</p>
-                </div>
-                <button type="button" class="btn-open-folder-sm" data-jump-section="entregas">
-                  Ver entregas
-                </button>
-              </div>
-              <div class="dash-list" id="dashRecentDeliveries"></div>
+            <div class="table-wrap is-flush">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Módulo</th>
+                    <th>Ativos / Aprovados</th>
+                    <th>Em análise</th>
+                    <th>Retidos (90 dias)</th>
+                    <th class="col-right">Acesso</th>
+                  </tr>
+                </thead>
+                <tbody id="dashSummaryBody"></tbody>
+              </table>
             </div>
           </div>
         </section>

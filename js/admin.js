@@ -424,21 +424,28 @@ function updatePendingBadge() {
   }
 }
 
+function getInitials(name) {
+  const parts = String(name || 'G').trim().split(/\s+/);
+  return ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || 'G';
+}
+
 function renderDashboard() {
   const regs = loadRegistrations();
   const bikes = regs.filter((r) => r.role === 'bike');
   const stores = regs.filter((r) => r.role === 'store');
-  const pendingBikes = bikes.filter((r) => r.status === 'em_analise');
+  const pendingBikes = bikes.filter((r) => r.status === 'em_analise').length;
   const approvedBikes = bikes.filter((r) => r.status === 'aprovado').length;
   const rejectedBikes = bikes.filter((r) => r.status === 'reprovado').length;
   const totalUsers = stores.length + SAMPLE_CLIENTS.length;
+  const activeDeliveries = SAMPLE_DELIVERIES.filter((d) => d.status !== 'entregue').length;
+  const doneDeliveries = SAMPLE_DELIVERIES.filter((d) => d.status === 'entregue').length;
 
   const kpiEl = document.getElementById('dashboardKpis');
   if (kpiEl) {
     kpiEl.innerHTML = `
       <div class="kpi-box">
         <span class="kpi-label">Ciclistas em análise</span>
-        <strong class="kpi-val">${pendingBikes.length}</strong>
+        <strong class="kpi-val">${pendingBikes}</strong>
       </div>
       <div class="kpi-box">
         <span class="kpi-label">Ciclistas aprovados</span>
@@ -455,60 +462,72 @@ function renderDashboard() {
     `;
   }
 
-  const pendingList = document.getElementById('dashPendingBikes');
-  if (pendingList) {
-    if (!pendingBikes.length) {
-      pendingList.innerHTML = '<div class="empty-state">Nenhum ciclista aguardando análise no momento.</div>';
-    } else {
-      pendingList.innerHTML = pendingBikes
-        .slice(0, 4)
-        .map(
-          (b) => `
-            <div class="dash-row">
-              <div class="dash-row-left">
-                <strong>${escapeHtml(b.name)}</strong>
-                <span>CPF ${escapeHtml(b.cpf || '—')} · ${b.age ? `${b.age} anos` : ''}</span>
-              </div>
-              <button type="button" class="btn-open-folder-sm" data-dash-folder="${escapeHtml(b.id)}">
-                Abrir pasta
+  const summaryBody = document.getElementById('dashSummaryBody');
+  if (summaryBody) {
+    const rows = [
+      {
+        title: 'Cadastros de ciclistas',
+        sub: 'Pastas com fotos da câmera e validação de CPF',
+        active: approvedBikes,
+        pending: pendingBikes,
+        blocked: rejectedBikes,
+        target: 'cadastros',
+        cta: 'Abrir pastas'
+      },
+      {
+        title: 'Lojas e usuários',
+        sub: `${stores.length} ${stores.length === 1 ? 'loja' : 'lojas'} e ${SAMPLE_CLIENTS.length} clientes (sem análise)`,
+        active: totalUsers,
+        pending: 0,
+        blocked: 0,
+        target: 'usuarios',
+        cta: 'Ver usuários'
+      },
+      {
+        title: 'Motoristas (Bikes)',
+        sub: 'Entregadores cadastrados na cidade',
+        active: approvedBikes,
+        pending: pendingBikes,
+        blocked: rejectedBikes,
+        target: 'motoristas',
+        cta: 'Ver motoristas'
+      },
+      {
+        title: 'Entregas locais',
+        sub: `${activeDeliveries} em andamento · ${doneDeliveries} concluída`,
+        active: SAMPLE_DELIVERIES.length,
+        pending: activeDeliveries,
+        blocked: 0,
+        target: 'entregas',
+        cta: 'Ver entregas'
+      }
+    ];
+
+    summaryBody.innerHTML = rows
+      .map(
+        (r) => `
+          <tr>
+            <td>
+              <span class="cell-strong">${escapeHtml(r.title)}</span>
+              <span class="cell-muted">${escapeHtml(r.sub)}</span>
+            </td>
+            <td class="cell-mono"><strong>${r.active}</strong></td>
+            <td class="cell-mono">${r.pending > 0 ? `<span class="status-pill is-pending">${r.pending}</span>` : '—'}</td>
+            <td class="cell-mono">${r.blocked > 0 ? `<span class="status-pill is-rejected">${r.blocked}</span>` : '—'}</td>
+            <td class="col-right">
+              <button type="button" class="btn-open-folder-sm" data-jump-section="${r.target}">
+                ${r.cta}
               </button>
-            </div>
-          `
-        )
-        .join('');
+            </td>
+          </tr>
+        `
+      )
+      .join('');
 
-      pendingList.querySelectorAll('[data-dash-folder]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const id = btn.getAttribute('data-dash-folder');
-          switchSection('cadastros');
-          openedFolderId = id;
-          renderCadastros();
-          if (window.lucide) window.lucide.createIcons();
-        });
-      });
-    }
+    summaryBody.querySelectorAll('[data-jump-section]').forEach((btn) => {
+      btn.addEventListener('click', () => switchSection(btn.getAttribute('data-jump-section')));
+    });
   }
-
-  const deliveriesList = document.getElementById('dashRecentDeliveries');
-  if (deliveriesList) {
-    deliveriesList.innerHTML = SAMPLE_DELIVERIES.map(
-      (d) => `
-        <div class="dash-row">
-          <div class="dash-row-left">
-            <strong>${escapeHtml(d.store)} · ${escapeHtml(d.value)}</strong>
-            <span>${escapeHtml(d.destination)} · ${escapeHtml(d.driver)}</span>
-          </div>
-          <span class="status-pill ${d.status === 'entregue' ? 'is-approved' : 'is-pending'}">
-            ${d.status === 'entregue' ? 'Entregue' : d.status === 'em_rota' ? 'Em rota' : 'Aguardando'}
-          </span>
-        </div>
-      `
-    ).join('');
-  }
-
-  document.querySelectorAll('[data-jump-section]').forEach((btn) => {
-    btn.onclick = () => switchSection(btn.getAttribute('data-jump-section'));
-  });
 }
 
 function matchesSearch(fields) {
@@ -846,11 +865,16 @@ function renderUsers() {
       (u) => `
         <tr>
           <td>
-            <span class="cell-strong">${escapeHtml(u.name)}</span>
-            <span class="cell-muted">${escapeHtml(u.sub)}</span>
+            <div class="cell-user">
+              <span class="cell-avatar">${escapeHtml(getInitials(u.name))}</span>
+              <div>
+                <span class="cell-strong">${escapeHtml(u.name)}</span>
+                <span class="cell-muted">${escapeHtml(u.sub)}</span>
+              </div>
+            </div>
           </td>
           <td>${u.role === 'loja' ? 'Loja / Comércio' : 'Cliente'}</td>
-          <td>${escapeHtml(u.cpf || '—')}</td>
+          <td class="cell-mono">${escapeHtml(u.cpf || '—')}</td>
           <td>${escapeHtml(u.contact)}</td>
           <td>${statusPillHtml(u.status, u.blockedUntil)}</td>
         </tr>
@@ -879,10 +903,15 @@ function renderDrivers() {
       (d) => `
         <tr>
           <td>
-            <span class="cell-strong">${escapeHtml(d.name)}</span>
-            <span class="cell-muted">${formatDateBR(d.createdAt)}</span>
+            <div class="cell-user">
+              <span class="cell-avatar">${escapeHtml(getInitials(d.name))}</span>
+              <div>
+                <span class="cell-strong">${escapeHtml(d.name)}</span>
+                <span class="cell-muted">${formatDateBR(d.createdAt)}</span>
+              </div>
+            </div>
           </td>
-          <td>${escapeHtml(d.cpf || '—')}</td>
+          <td class="cell-mono">${escapeHtml(d.cpf || '—')}</td>
           <td>${escapeHtml(d.age ? `${d.age} anos` : '—')}</td>
           <td>${escapeHtml(d.contact || '—')}</td>
           <td>${statusPillHtml(d.status, d.blockedUntil)}</td>
