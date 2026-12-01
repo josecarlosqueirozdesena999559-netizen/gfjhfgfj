@@ -133,9 +133,9 @@ function initRealMap3D() {
       layout: { 'line-join': 'round', 'line-cap': 'round' },
       paint: {
         'line-color': '#A8F22A',
-        'line-width': 10,
-        'line-opacity': 0.22,
-        'line-blur': 4
+        'line-width': 13,
+        'line-opacity': 0.24,
+        'line-blur': 5
       }
     });
 
@@ -147,12 +147,12 @@ function initRealMap3D() {
       layout: { 'line-join': 'round', 'line-cap': 'round' },
       paint: {
         'line-color': '#A8F22A',
-        'line-width': 4,
-        'line-opacity': 0.72
+        'line-width': 5,
+        'line-opacity': 0.85
       }
     });
 
-    // Register crisp directional chevron arrow icon for animated route flow
+    // Register bold aerodynamic GPS arrow icon for animated route flow
     registerRouteArrowIcon();
 
     mapInstance.addSource('giro-route-arrows', {
@@ -166,7 +166,7 @@ function initRealMap3D() {
       source: 'giro-route-arrows',
       layout: {
         'icon-image': 'giro-route-arrow',
-        'icon-size': 0.56,
+        'icon-size': 0.82,
         'icon-rotate': ['get', 'bearing'],
         'icon-rotation-alignment': 'map',
         'icon-pitch-alignment': 'map',
@@ -404,9 +404,14 @@ async function updateMarkersAndRoute() {
     const realRoute = await fetchRealRoute(pickupCoords, dropoffCoords);
 
     if (mapLoaded && mapInstance.getSource('giro-route')) {
-      const geometry = realRoute
-        ? realRoute.geometry
-        : { type: 'LineString', coordinates: [pickupCoords, dropoffCoords] };
+      // Anchor route directly to exact pickup house & exact dropoff pin (no gap to the street)
+      const rawCoords = realRoute ? realRoute.geometry.coordinates : [];
+      const fullCoords =
+        rawCoords.length >= 2
+          ? [pickupCoords, ...rawCoords, dropoffCoords]
+          : [pickupCoords, dropoffCoords];
+
+      const geometry = { type: 'LineString', coordinates: fullCoords };
 
       mapInstance.getSource('giro-route').setData({
         type: 'Feature',
@@ -449,36 +454,33 @@ async function updateMarkersAndRoute() {
 }
 
 /**
- * Draws a crisp glowing directional chevron onto an offscreen canvas for Mapbox.
+ * Draws a sleek filled GPS navigation arrow onto an offscreen canvas for Mapbox.
  */
 function registerRouteArrowIcon() {
   if (!mapInstance || mapInstance.hasImage('giro-route-arrow')) return;
-  const size = 48;
+  const size = 64;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d');
 
-  // Subtle dark halo for crisp contrast over the bright route line
-  ctx.lineCap = 'round';
+  // Aerodynamic filled arrowhead pointing North (0 deg bearing)
+  ctx.beginPath();
+  ctx.moveTo(32, 10);
+  ctx.lineTo(50, 48);
+  ctx.lineTo(32, 39);
+  ctx.lineTo(14, 48);
+  ctx.closePath();
+
+  // Crisp dark border for high contrast over the green route
   ctx.lineJoin = 'round';
-
-  ctx.strokeStyle = 'rgba(8, 10, 8, 0.9)';
-  ctx.lineWidth = 10;
-  ctx.beginPath();
-  ctx.moveTo(12, 32);
-  ctx.lineTo(24, 14);
-  ctx.lineTo(36, 32);
+  ctx.strokeStyle = '#080A08';
+  ctx.lineWidth = 7;
   ctx.stroke();
 
-  // Bright white-green chevron pointing North (0 deg bearing)
-  ctx.strokeStyle = '#FFFFFF';
-  ctx.lineWidth = 5.5;
-  ctx.beginPath();
-  ctx.moveTo(12, 32);
-  ctx.lineTo(24, 14);
-  ctx.lineTo(36, 32);
-  ctx.stroke();
+  // Bright pure white fill
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fill();
 
   const imgData = ctx.getImageData(0, 0, size, size);
   mapInstance.addImage('giro-route-arrow', imgData, { pixelRatio: 2 });
@@ -554,8 +556,8 @@ function startRouteArrowAnimation(coords) {
   activeRouteMetrics = buildRouteMetrics(coords);
   if (!activeRouteMetrics.total || !activeRouteMetrics.segments.length) return;
 
-  const arrowCount = Math.max(5, Math.min(12, Math.round(activeRouteMetrics.total * 10)));
-  const cycleMs = 3400;
+  const arrowCount = Math.max(7, Math.min(14, Math.round(activeRouteMetrics.total * 12)));
+  const cycleMs = 3000;
   let startTime = null;
 
   const tick = (now) => {
