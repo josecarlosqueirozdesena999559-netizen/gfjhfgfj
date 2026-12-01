@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GIRO Lojista — 3D Mapbox Dispatch, Uber Running Lines, Orders & Showcase
+   GIRO Lojista — Uber-Style Live Map, Online Cyclists & Delivery Lifecycle
    ========================================================================== */
 
 const MAPBOX_TOKEN = (window.GIRO_CONFIG && window.GIRO_CONFIG.mapboxToken) || '';
@@ -15,34 +15,28 @@ const BIKE_PRICING = {
   perKmLong: 2.5
 };
 
-const SECTION_META = {
-  inicio: {
-    title: 'Solicitar corrida',
-    sub: 'Chame um ciclista próximo para entregar o pedido da sua cliente.'
-  },
-  pedidos: {
-    title: 'Pedidos',
-    sub: 'Pedidos recebidos dos clientes e entregas solicitadas pela loja.'
-  },
-  vitrine: {
-    title: 'Vitrine da loja',
-    sub: 'Gerencie os produtos leves disponíveis para pedido na sua região.'
-  }
-};
+const ONLINE_RIDERS_POOL = [
+  { name: 'Mateus Silva', initials: 'MS', rating: '4,9', offset: [0.0022, 0.0014] },
+  { name: 'Lucas Ferreira', initials: 'LF', rating: '4,8', offset: [-0.0026, -0.0012] },
+  { name: 'Pedro Henrique', initials: 'PH', rating: '5,0', offset: [0.0015, -0.0024] }
+];
 
 let mapInstance = null;
 let mapLoaded = false;
-let pickupCoords = [-38.4586, -6.0462]; // Fallback
+let pickupCoords = [-38.4586, -6.0462];
 let dropoffCoords = null;
 let pickupMarker = null;
 let dropoffMarker = null;
+let onlineRiderMarkers = [];
+let activeRiderMarker = null;
 let routeAnimFrame = null;
+let riderMoveFrame = null;
+let searchTimeout = null;
 let activeRouteMetrics = null;
 let selectedPayment = 'Pix';
-let currentTripMetrics = null; // { km, mins, fare, etaClock }
+let currentTrip = null; // { client, address, priceText, kmText, mins, etaClock, payment, code, routeCoords, rider }
 
 document.addEventListener('DOMContentLoaded', () => {
-  // Unified login lives on index.html
   const sessionRaw = sessionStorage.getItem(STORE_SESSION_KEY);
   if (!sessionRaw) {
     window.location.replace('index.html?login=1');
@@ -50,16 +44,18 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   const storeProfile = safeJsonParse(sessionRaw, { storeName: 'Padaria Central' });
-  applyStoreProfile(storeProfile);
+  const nameEl = document.getElementById('topStoreName');
+  if (nameEl) nameEl.textContent = storeProfile.storeName || 'Sua Loja';
+
   ensureSeedData();
 
   if (window.lucide) {
     window.lucide.createIcons();
   }
 
-  initNavigation();
+  initBottomNav();
   initMap3D(storeProfile);
-  initDispatchControls();
+  initUberFlowControls();
   initVitrineControls();
   renderOrders();
   renderVitrine();
@@ -73,14 +69,12 @@ function safeJsonParse(raw, fallback) {
   }
 }
 
-function applyStoreProfile(profile) {
-  const name = profile.storeName || 'Sua Loja';
-  const parts = name.trim().split(/\s+/);
-  const initials = ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || 'LJ';
-  const nameEl = document.getElementById('sidebarStoreName');
-  const avatarEl = document.getElementById('storeAvatarInitials');
-  if (nameEl) nameEl.textContent = name;
-  if (avatarEl) avatarEl.textContent = initials;
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
 function ensureSeedData() {
@@ -120,28 +114,12 @@ function ensureSeedData() {
 }
 
 /* ==========================================================================
-   Navigation
+   Bottom Navigation
    ========================================================================== */
-function initNavigation() {
-  const sidebar = document.getElementById('lojaSidebar');
-  const backdrop = document.getElementById('lojaSidebarBackdrop');
-
-  const closeSidebar = () => {
-    sidebar?.classList.remove('is-open');
-    backdrop?.classList.remove('is-open');
-  };
-
-  document.getElementById('lojaMobileMenuBtn')?.addEventListener('click', () => {
-    sidebar?.classList.add('is-open');
-    backdrop?.classList.add('is-open');
-  });
-  document.getElementById('lojaSidebarClose')?.addEventListener('click', closeSidebar);
-  backdrop?.addEventListener('click', closeSidebar);
-
-  document.querySelectorAll('[data-loja-section]').forEach((btn) => {
+function initBottomNav() {
+  document.querySelectorAll('[data-app-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      switchLojaSection(btn.getAttribute('data-loja-section'));
-      closeSidebar();
+      switchTab(btn.getAttribute('data-app-tab'));
     });
   });
 
@@ -151,27 +129,26 @@ function initNavigation() {
   });
 }
 
-function switchLojaSection(key) {
-  document.querySelectorAll('[data-loja-section]').forEach((b) =>
-    b.classList.toggle('is-active', b.getAttribute('data-loja-section') === key)
+function switchTab(tabKey) {
+  document.querySelectorAll('[data-app-tab]').forEach((b) =>
+    b.classList.toggle('is-active', b.getAttribute('data-app-tab') === tabKey)
   );
-  document.querySelectorAll('.loja-section').forEach((sec) =>
-    sec.classList.toggle('is-active', sec.id === `sec-${key}`)
+  document.querySelectorAll('.app-tab-view').forEach((v) =>
+    v.classList.toggle('is-active', v.id === `tab-${tabKey}`)
   );
-
-  const meta = SECTION_META[key];
-  if (meta) {
-    document.getElementById('lojaTopbarTitle').textContent = meta.title;
-    document.getElementById('lojaTopbarSub').textContent = meta.sub;
-  }
-
-  if (key === 'inicio' && mapInstance) {
+  if (tabKey === 'inicio' && mapInstance) {
     setTimeout(() => mapInstance.resize(), 80);
   }
 }
 
+function showSheetStage(stageId) {
+  document.querySelectorAll('.sheet-stage').forEach((s) =>
+    s.classList.toggle('is-active', s.id === stageId)
+  );
+}
+
 /* ==========================================================================
-   Pricing & Formatting
+   Pricing & Helpers
    ========================================================================== */
 function calculateBikeFare(distanceKm) {
   let raw = BIKE_PRICING.baseFare;
@@ -187,21 +164,31 @@ function formatBRL(v) {
   return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
-function formatEtaClock(durationMin) {
-  const arrival = new Date(Date.now() + (durationMin + 3) * 60 * 1000);
-  return arrival.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+function formatEtaClock(mins) {
+  const d = new Date(Date.now() + (mins + 3) * 60 * 1000);
+  return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 }
 
-function escapeHtml(str) {
-  return String(str ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+function estimateKm([lng1, lat1], [lng2, lat2]) {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLng = ((lng2 - lng1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function compassBearing([lng1, lat1], [lng2, lat2]) {
+  const r = (d) => (d * Math.PI) / 180;
+  const dLng = r(lng2 - lng1);
+  const y = Math.sin(dLng) * Math.cos(r(lat2));
+  const x = Math.cos(r(lat1)) * Math.sin(r(lat2)) - Math.sin(r(lat1)) * Math.cos(r(lat2)) * Math.cos(dLng);
+  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
 }
 
 /* ==========================================================================
-   Mapbox 3D Map + Animated Arrows
+   Mapbox 3D Map + Live Online Cyclists + Animated Route
    ========================================================================== */
 function initMap3D(storeProfile) {
   const mapEl = document.getElementById('lojaRealMap');
@@ -212,13 +199,11 @@ function initMap3D(storeProfile) {
     container: mapEl,
     style: 'mapbox://styles/mapbox/navigation-night-v1',
     center: pickupCoords,
-    zoom: 12.5,
+    zoom: 12.6,
     pitch: 0,
     bearing: 0,
     antialias: true
   });
-
-  mapInstance.scrollZoom.disable();
 
   mapInstance.on('load', () => {
     mapLoaded = true;
@@ -264,7 +249,7 @@ function initMap3D(storeProfile) {
       type: 'line',
       source: 'loja-route',
       layout: { 'line-join': 'round', 'line-cap': 'round' },
-      paint: { 'line-color': '#A8F22A', 'line-width': 5, 'line-opacity': 0.85 }
+      paint: { 'line-color': '#A8F22A', 'line-width': 5, 'line-opacity': 0.86 }
     });
 
     registerArrowIcon();
@@ -291,45 +276,85 @@ function initMap3D(storeProfile) {
     });
 
     window.addEventListener('resize', () => mapInstance?.resize());
-
-    locateStoreAutomatically(storeProfile);
+    locateStore(storeProfile);
   });
 
-  document.getElementById('lojaZoomIn')?.addEventListener('click', () => mapInstance.zoomIn({ duration: 350 }));
-  document.getElementById('lojaZoomOut')?.addEventListener('click', () => mapInstance.zoomOut({ duration: 350 }));
-  document.getElementById('lojaRecenter')?.addEventListener('click', () => locateStoreAutomatically(storeProfile));
-  document.getElementById('lojaGpsBtn')?.addEventListener('click', () => locateStoreAutomatically(storeProfile));
+  document.getElementById('lojaZoomIn')?.addEventListener('click', () => mapInstance.zoomIn({ duration: 300 }));
+  document.getElementById('lojaZoomOut')?.addEventListener('click', () => mapInstance.zoomOut({ duration: 300 }));
+  document.getElementById('lojaRecenter')?.addEventListener('click', () => {
+    mapInstance.flyTo({ center: pickupCoords, zoom: 16.8, pitch: 54, bearing: -16, duration: 900 });
+  });
 }
 
-function locateStoreAutomatically(storeProfile) {
+function locateStore(storeProfile) {
+  const apply = (coords, address) => {
+    pickupCoords = coords;
+    const addrEl = document.getElementById('storeAddressDisplay');
+    if (addrEl) addrEl.textContent = address;
+    renderStoreAndOnlineBikes();
+    mapInstance?.flyTo({ center: coords, zoom: 16.6, pitch: 54, bearing: -16, speed: 1.05, essential: true });
+  };
+
   if (!navigator.geolocation) {
-    applyPickup(pickupCoords, storeProfile?.address || 'Rua São Vicente 298, Pereiro - Ceará', 'Sua loja');
+    apply(pickupCoords, storeProfile?.address || 'Rua São Vicente 298, Pereiro - Ceará');
     return;
   }
 
   navigator.geolocation.getCurrentPosition(
     async (pos) => {
       const coords = [pos.coords.longitude, pos.coords.latitude];
-      const geo = await reverseGeocode(coords);
-      applyPickup(coords, geo.fullAddress, geo.shortRegion);
+      const addr = await reverseGeocode(coords);
+      apply(coords, addr);
     },
     () => {
-      applyPickup(pickupCoords, storeProfile?.address || 'Rua São Vicente 298, Pereiro - Ceará', 'Sua loja');
+      apply(pickupCoords, storeProfile?.address || 'Rua São Vicente 298, Pereiro - Ceará');
     },
     { enableHighAccuracy: true, timeout: 6500, maximumAge: 60000 }
   );
 }
 
-function applyPickup(coords, address, region) {
-  pickupCoords = coords;
-  const input = document.getElementById('lojaPickupInput');
-  const label = document.getElementById('lojaRegionLabel');
-  if (input) input.value = address;
-  if (label) label.textContent = region;
-  updateMapRoute();
-  if (!dropoffCoords) {
-    mapInstance?.flyTo({ center: coords, zoom: 17.0, pitch: 56, bearing: -18, speed: 1.1, essential: true });
-  }
+function createBikeBadgeEl(isActive = false) {
+  const el = document.createElement('div');
+  el.className = `online-bike-marker ${isActive ? 'is-active-rider' : ''}`;
+  el.innerHTML = `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="5.5" cy="17.5" r="3.5"></circle>
+      <circle cx="18.5" cy="17.5" r="3.5"></circle>
+      <path d="M15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm-3 11.5V14l-3-3 4-3 2 3h2"></path>
+    </svg>
+  `;
+  return el;
+}
+
+function createPinEl(isDest = false) {
+  const el = document.createElement('div');
+  el.className = 'giro-map-marker';
+  const svg = isDest
+    ? `<svg class="giro-marker-svg giro-marker-dest-svg" viewBox="0 0 28 36" fill="none"><line x1="14" y1="22" x2="14" y2="34" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/><circle cx="14" cy="13" r="10" fill="#080A08" stroke="#FFFFFF" stroke-width="2.6"/><rect x="10.5" y="9.5" width="7" height="7" rx="1.5" fill="#A8F22A"/></svg>`
+    : `<svg class="giro-marker-svg giro-marker-origin-svg" viewBox="0 0 28 28" fill="none"><circle cx="14" cy="14" r="10" fill="#A8F22A" stroke="#FFFFFF" stroke-width="3"/><circle cx="14" cy="14" r="3.5" fill="#080A08"/></svg>`;
+  el.innerHTML = `<span class="giro-marker-pin-wrap">${isDest ? '' : '<span class="giro-marker-pulse"></span>'}${svg}</span>`;
+  return el;
+}
+
+function renderStoreAndOnlineBikes() {
+  if (!mapInstance) return;
+
+  if (pickupMarker) pickupMarker.remove();
+  pickupMarker = new mapboxgl.Marker({ element: createPinEl(false), anchor: 'center' })
+    .setLngLat(pickupCoords)
+    .addTo(mapInstance);
+
+  // Place nearby online cyclists on the map around the store
+  onlineRiderMarkers.forEach((m) => m.remove());
+  onlineRiderMarkers = ONLINE_RIDERS_POOL.map((r) => {
+    const pos = [pickupCoords[0] + r.offset[0], pickupCoords[1] + r.offset[1]];
+    return new mapboxgl.Marker({ element: createBikeBadgeEl(false), anchor: 'center' })
+      .setLngLat(pos)
+      .addTo(mapInstance);
+  });
+
+  const pill = document.getElementById('onlineRidersText');
+  if (pill) pill.textContent = `${ONLINE_RIDERS_POOL.length} bikes online`;
 }
 
 async function reverseGeocode([lng, lat]) {
@@ -338,18 +363,11 @@ async function reverseGeocode([lng, lat]) {
     const res = await fetch(url);
     const data = await res.json();
     const f = data.features?.[0];
-    if (f) {
-      const ctx = f.context || [];
-      const place = ctx.find((c) => c.id.startsWith('place'))?.text || f.text;
-      return {
-        fullAddress: f.place_name.replace(/, Brazil$|, Brasil$/i, ''),
-        shortRegion: place
-      };
-    }
+    if (f) return f.place_name.replace(/, Brazil$|, Brasil$/i, '');
   } catch {
     // Fallback
   }
-  return { fullAddress: 'Localização atual da loja', shortRegion: 'Sua cidade' };
+  return 'Localização atual da loja';
 }
 
 async function fetchSuggestions(query) {
@@ -363,7 +381,7 @@ async function fetchSuggestions(query) {
       const res = await fetch(url);
       const data = await res.json();
       return (data.features || [])
-        .filter((f) => f && f.center)
+        .filter((f) => f?.center)
         .map((f) => {
           const full = f.place_name.replace(/, Brazil$|, Brasil$/i, '');
           const parts = full.split(',');
@@ -399,65 +417,19 @@ async function fetchRealRoute(origin, dest) {
   return null;
 }
 
-function createMarkerEl(isDest = false) {
-  const el = document.createElement('div');
-  el.className = 'giro-map-marker';
-  const svg = isDest
-    ? `<svg class="giro-marker-svg giro-marker-dest-svg" viewBox="0 0 28 36" fill="none"><line x1="14" y1="22" x2="14" y2="34" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/><circle cx="14" cy="13" r="10" fill="#080A08" stroke="#FFFFFF" stroke-width="2.6"/><rect x="10.5" y="9.5" width="7" height="7" rx="1.5" fill="#A8F22A"/></svg>`
-    : `<svg class="giro-marker-svg giro-marker-origin-svg" viewBox="0 0 28 28" fill="none"><circle cx="14" cy="14" r="10" fill="#A8F22A" stroke="#FFFFFF" stroke-width="3"/><circle cx="14" cy="14" r="3.5" fill="#080A08"/></svg>`;
-  el.innerHTML = `<span class="giro-marker-pin-wrap">${isDest ? '' : '<span class="giro-marker-pulse"></span>'}${svg}</span>`;
-  return el;
-}
+async function previewDeliveryRoute() {
+  if (!mapInstance || !dropoffCoords) return;
 
-async function updateMapRoute() {
-  if (!mapInstance) return;
-  if (pickupMarker) pickupMarker.remove();
   if (dropoffMarker) dropoffMarker.remove();
-
-  pickupMarker = new mapboxgl.Marker({ element: createMarkerEl(false), anchor: 'center' })
-    .setLngLat(pickupCoords)
-    .addTo(mapInstance);
-
-  const etaBadge = document.getElementById('lojaEtaBadge');
-  const summaryBox = document.getElementById('tripSummaryBox');
-
-  if (!dropoffCoords) {
-    stopArrowAnim();
-    if (mapLoaded) {
-      mapInstance.getSource('loja-route')?.setData({ type: 'FeatureCollection', features: [] });
-    }
-    if (etaBadge) etaBadge.hidden = true;
-    if (summaryBox) summaryBox.hidden = true;
-    currentTripMetrics = null;
-    return;
-  }
-
-  dropoffMarker = new mapboxgl.Marker({ element: createMarkerEl(true), anchor: 'bottom' })
+  dropoffMarker = new mapboxgl.Marker({ element: createPinEl(true), anchor: 'bottom' })
     .setLngLat(dropoffCoords)
     .addTo(mapInstance);
 
   const realRoute = await fetchRealRoute(pickupCoords, dropoffCoords);
-  const rawCoords = realRoute ? realRoute.geometry.coordinates : [];
-  const fullCoords = rawCoords.length >= 2 ? [pickupCoords, ...rawCoords, dropoffCoords] : [pickupCoords, dropoffCoords];
+  const raw = realRoute ? realRoute.geometry.coordinates : [];
+  const fullCoords = raw.length >= 2 ? [pickupCoords, ...raw, dropoffCoords] : [pickupCoords, dropoffCoords];
 
-  if (mapLoaded) {
-    mapInstance.getSource('loja-route')?.setData({
-      type: 'Feature',
-      geometry: { type: 'LineString', coordinates: fullCoords }
-    });
-    startArrowAnim(fullCoords);
-
-    const kmCam = realRoute ? realRoute.distanceKm : estimateKm(pickupCoords, dropoffCoords);
-    const bounds = new mapboxgl.LngLatBounds();
-    fullCoords.forEach((c) => bounds.extend(c));
-    const isMobile = window.innerWidth <= 768;
-    mapInstance.fitBounds(bounds, {
-      padding: isMobile ? { top: 48, bottom: 36, left: 32, right: 44 } : { top: 64, bottom: 56, left: 56, right: 64 },
-      maxZoom: kmCam < 0.8 ? 17.5 : 16.6,
-      pitch: kmCam > 5 ? 24 : kmCam > 1.8 ? 42 : 54,
-      duration: 1200
-    });
-  }
+  drawRouteOnMap(fullCoords);
 
   const km = realRoute ? realRoute.distanceKm : estimateKm(pickupCoords, dropoffCoords);
   const mins = realRoute ? realRoute.durationMin : Math.max(4, Math.round(km * 4.2));
@@ -466,19 +438,54 @@ async function updateMapRoute() {
   const kmText = `${km.toFixed(1).replace('.', ',')} km`;
   const priceText = formatBRL(fare);
 
-  currentTripMetrics = { kmText, mins, priceText, etaClock };
+  currentTrip = {
+    ...(currentTrip || {}),
+    km,
+    kmText,
+    mins,
+    priceText,
+    etaClock,
+    routeCoords: fullCoords
+  };
 
-  if (etaBadge) {
-    etaBadge.textContent = `${mins} min · ${kmText} · ${priceText}`;
-    etaBadge.hidden = false;
-  }
+  document.getElementById('tripPriceVal').textContent = priceText;
+  document.getElementById('tripMetaVal').textContent = `${kmText} · Chegada às ${etaClock}`;
+  document.getElementById('tripSummaryBox').hidden = false;
+}
 
-  if (summaryBox) {
-    document.getElementById('tripPriceVal').textContent = priceText;
-    document.getElementById('tripDistVal').textContent = kmText;
-    document.getElementById('tripEtaVal').textContent = `${etaClock} (~${mins} min)`;
-    summaryBox.hidden = false;
+function drawRouteOnMap(coords) {
+  if (!mapInstance || !mapLoaded) return;
+  mapInstance.getSource('loja-route')?.setData({
+    type: 'Feature',
+    geometry: { type: 'LineString', coordinates: coords }
+  });
+  startArrowAnim(coords);
+
+  const bounds = new mapboxgl.LngLatBounds();
+  coords.forEach((c) => bounds.extend(c));
+  const isMobile = window.innerWidth <= 768;
+  mapInstance.fitBounds(bounds, {
+    padding: isMobile
+      ? { top: 84, bottom: 290, left: 36, right: 36 }
+      : { top: 80, bottom: 80, left: 440, right: 64 },
+    maxZoom: 16.8,
+    pitch: 44,
+    duration: 1100
+  });
+}
+
+function clearRouteOnMap() {
+  stopArrowAnim();
+  stopRiderAnimation();
+  if (dropoffMarker) {
+    dropoffMarker.remove();
+    dropoffMarker = null;
   }
+  if (activeRiderMarker) {
+    activeRiderMarker.remove();
+    activeRiderMarker = null;
+  }
+  mapInstance?.getSource('loja-route')?.setData({ type: 'FeatureCollection', features: [] });
 }
 
 function registerArrowIcon() {
@@ -500,24 +507,6 @@ function registerArrowIcon() {
   ctx.fillStyle = '#FFFFFF';
   ctx.fill();
   mapInstance.addImage('giro-route-arrow', ctx.getImageData(0, 0, 64, 64), { pixelRatio: 2 });
-}
-
-function estimateKm([lng1, lat1], [lng2, lat2]) {
-  const R = 6371;
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLng = ((lng2 - lng1) * Math.PI) / 180;
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
-
-function compassBearing([lng1, lat1], [lng2, lat2]) {
-  const r = (d) => (d * Math.PI) / 180;
-  const dLng = r(lng2 - lng1);
-  const y = Math.sin(dLng) * Math.cos(r(lat2));
-  const x = Math.cos(r(lat1)) * Math.sin(r(lat2)) - Math.sin(r(lat1)) * Math.cos(r(lat2)) * Math.cos(dLng);
-  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
 }
 
 function stopArrowAnim() {
@@ -572,13 +561,91 @@ function startArrowAnim(coords) {
 }
 
 /* ==========================================================================
-   Dispatch Controls (Autocomplete, Pix, Calling Drivers Animation)
+   Live Cyclist Movement Along Real Route
    ========================================================================== */
-function initDispatchControls() {
+function stopRiderAnimation() {
+  if (riderMoveFrame) {
+    cancelAnimationFrame(riderMoveFrame);
+    riderMoveFrame = null;
+  }
+}
+
+function animateRiderAlongCoords(coords, durationMs, onArrive) {
+  stopRiderAnimation();
+  if (!mapInstance || !coords || coords.length < 2) {
+    onArrive?.();
+    return;
+  }
+
+  if (activeRiderMarker) activeRiderMarker.remove();
+  activeRiderMarker = new mapboxgl.Marker({ element: createBikeBadgeEl(true), anchor: 'center' })
+    .setLngLat(coords[0])
+    .addTo(mapInstance);
+
+  const segments = [];
+  let total = 0;
+  for (let i = 0; i < coords.length - 1; i++) {
+    const len = estimateKm(coords[i], coords[i + 1]);
+    if (len <= 0) continue;
+    segments.push({ a: coords[i], b: coords[i + 1], start: total, end: total + len, len });
+    total += len;
+  }
+  if (!total) {
+    onArrive?.();
+    return;
+  }
+
+  let start = null;
+  const step = (now) => {
+    if (!start) start = now;
+    const f = Math.min(1, (now - start) / durationMs);
+    const target = f * total;
+    const seg = segments.find((s, idx) => target <= s.end || idx === segments.length - 1);
+    if (seg && activeRiderMarker) {
+      const u = seg.len > 0 ? Math.max(0, Math.min(1, (target - seg.start) / seg.len)) : 1;
+      activeRiderMarker.setLngLat([
+        seg.a[0] + (seg.b[0] - seg.a[0]) * u,
+        seg.a[1] + (seg.b[1] - seg.a[1]) * u
+      ]);
+    }
+    if (f < 1) {
+      riderMoveFrame = requestAnimationFrame(step);
+    } else {
+      riderMoveFrame = null;
+      onArrive?.();
+    }
+  };
+  riderMoveFrame = requestAnimationFrame(step);
+}
+
+/* ==========================================================================
+   Full Uber Flow Controls (Home -> Compose -> Searching -> Accepted -> Arrived -> Out -> Done)
+   ========================================================================== */
+function initUberFlowControls() {
   const dropInput = document.getElementById('lojaDropoffInput');
   const listEl = document.getElementById('lojaSuggestions');
+  const errEl = document.getElementById('dispatchError');
   let timer = null;
   let seq = 0;
+
+  document.getElementById('openDestinationBtn')?.addEventListener('click', () => {
+    showSheetStage('stage-compose');
+    setTimeout(() => document.getElementById('clientNameInput')?.focus(), 60);
+  });
+
+  document.getElementById('backToHomeStage')?.addEventListener('click', () => {
+    showSheetStage('stage-home');
+  });
+
+  // Payment pills
+  document.querySelectorAll('[data-pay-method]').forEach((pill) => {
+    pill.addEventListener('click', () => {
+      selectedPayment = pill.getAttribute('data-pay-method');
+      document.querySelectorAll('[data-pay-method]').forEach((p) =>
+        p.classList.toggle('is-active', p === pill)
+      );
+    });
+  });
 
   const hideList = () => {
     if (!listEl) return;
@@ -591,10 +658,6 @@ function initDispatchControls() {
     if (timer) clearTimeout(timer);
     if (q.length < 2) {
       hideList();
-      if (!q) {
-        dropoffCoords = null;
-        updateMapRoute();
-      }
       return;
     }
     const id = ++seq;
@@ -609,10 +672,8 @@ function initDispatchControls() {
         .map(
           (it, idx) => `
             <li class="suggestion-item" data-idx="${idx}">
-              <div>
-                <span class="suggestion-main">${escapeHtml(it.main)}</span>
-                ${it.sub ? `<span class="suggestion-sub">${escapeHtml(it.sub)}</span>` : ''}
-              </div>
+              <span class="suggestion-main">${escapeHtml(it.main)}</span>
+              ${it.sub ? `<span class="suggestion-sub">${escapeHtml(it.sub)}</span>` : ''}
             </li>
           `
         )
@@ -626,7 +687,7 @@ function initDispatchControls() {
             dropInput.value = chosen.label;
             dropoffCoords = chosen.coords;
             hideList();
-            updateMapRoute();
+            previewDeliveryRoute();
           }
         });
       });
@@ -635,136 +696,233 @@ function initDispatchControls() {
 
   dropInput?.addEventListener('blur', () => setTimeout(hideList, 150));
 
-  // Payment chips
-  document.querySelectorAll('[data-pay-method]').forEach((chip) => {
-    chip.addEventListener('click', () => {
-      selectedPayment = chip.getAttribute('data-pay-method');
-      document.querySelectorAll('[data-pay-method]').forEach((c) =>
-        c.classList.toggle('is-active', c === chip)
-      );
-    });
-  });
-
-  // Call Driver -> Uber-style running lines & radar
-  const formBox = document.getElementById('dispatchFormBox');
-  const callingBox = document.getElementById('callingDriverBox');
-  const mapCard = document.getElementById('lojaMapCard');
-  const radarBadge = document.getElementById('mapRadarBadge');
-  const errEl = document.getElementById('dispatchError');
-
+  // Call Cyclist -> Single Uber Running Line -> Cyclist Accepts
   document.getElementById('callDriverBtn')?.addEventListener('click', () => {
-    const clientName = document.getElementById('clientNameInput')?.value.trim() || '';
-    const dropAddress = dropInput?.value.trim() || '';
+    const client = document.getElementById('clientNameInput')?.value.trim() || '';
+    const address = dropInput?.value.trim() || '';
 
-    if (!clientName) {
-      if (errEl) errEl.textContent = 'Informe o nome da cliente para solicitar a corrida.';
+    if (!client) {
+      if (errEl) errEl.textContent = 'Informe o nome da cliente.';
       document.getElementById('clientNameInput')?.focus();
       return;
     }
-    if (!dropoffCoords || !dropAddress) {
-      if (errEl) errEl.textContent = 'Selecione a localização de entrega na lista de endereços.';
+    if (!dropoffCoords || !address || !currentTrip) {
+      if (errEl) errEl.textContent = 'Escolha o endereço da cliente na lista.';
       dropInput?.focus();
       return;
     }
     if (errEl) errEl.textContent = '';
 
-    const m = currentTripMetrics || { priceText: 'R$ 5,00', kmText: '0,8 km', etaClock: formatEtaClock(4), mins: 4 };
-
-    document.getElementById('callingDetailsList').innerHTML = `
-      <div class="calling-detail-row"><dt>Cliente</dt><dd>${escapeHtml(clientName)}</dd></div>
-      <div class="calling-detail-row"><dt>Entrega</dt><dd>${escapeHtml(dropAddress)}</dd></div>
-      <div class="calling-detail-row"><dt>Valor (direto ao ciclista)</dt><dd class="is-accent">${escapeHtml(m.priceText)}</dd></div>
-      <div class="calling-detail-row"><dt>Distância e chegada</dt><dd>${escapeHtml(m.kmText)} · ${escapeHtml(m.etaClock)}</dd></div>
-      <div class="calling-detail-row"><dt>Pagamento</dt><dd>${escapeHtml(selectedPayment)}</dd></div>
-    `;
-
-    // Save order to Orders list
-    const orders = safeJsonParse(localStorage.getItem(ORDERS_STORAGE_KEY), []);
-    orders.unshift({
-      code: `#GR-${Math.floor(2042 + Math.random() * 900)}`,
-      client: clientName,
-      address: dropAddress,
+    const rider = ONLINE_RIDERS_POOL[0];
+    const code = String(Math.floor(1000 + Math.random() * 9000));
+    currentTrip = {
+      ...currentTrip,
+      client,
+      address,
       payment: selectedPayment,
-      value: m.priceText,
-      distance: m.kmText,
-      status: 'chamando'
-    });
-    localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(orders));
-    renderOrders();
+      code,
+      rider,
+      orderCode: `#GR-${Math.floor(2042 + Math.random() * 900)}`
+    };
 
-    if (formBox) formBox.hidden = true;
-    if (callingBox) callingBox.hidden = false;
-    if (radarBadge) radarBadge.hidden = false;
-    mapCard?.classList.add('is-searching');
+    document.getElementById('searchingSummaryText').textContent =
+      `${client} · ${currentTrip.priceText} (${selectedPayment})`;
+
+    showSheetStage('stage-searching');
+
+    // Simulate nearby online cyclist accepting the request
+    if (searchTimeout) clearTimeout(searchTimeout);
+    searchTimeout = setTimeout(() => {
+      startPhaseComingToStore();
+    }, 3200);
   });
 
-  document.getElementById('cancelCallBtn')?.addEventListener('click', () => {
-    if (callingBox) callingBox.hidden = true;
-    if (formBox) formBox.hidden = false;
-    if (radarBadge) radarBadge.hidden = true;
-    mapCard?.classList.remove('is-searching');
+  document.getElementById('cancelSearchBtn')?.addEventListener('click', () => {
+    if (searchTimeout) clearTimeout(searchTimeout);
+    showSheetStage('stage-compose');
+  });
+}
+
+async function startPhaseComingToStore() {
+  if (!currentTrip) return;
+  const rider = currentTrip.rider;
+  const riderStart = [pickupCoords[0] + rider.offset[0], pickupCoords[1] + rider.offset[1]];
+
+  // Save active order
+  const orders = safeJsonParse(localStorage.getItem(ORDERS_STORAGE_KEY), []);
+  orders.unshift({
+    code: currentTrip.orderCode,
+    client: currentTrip.client,
+    address: currentTrip.address,
+    payment: currentTrip.payment,
+    value: currentTrip.priceText,
+    distance: currentTrip.kmText,
+    status: 'em_rota'
+  });
+  localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(orders));
+  renderOrders();
+
+  // Populate rider info
+  document.getElementById('riderAvatar').textContent = rider.initials;
+  document.getElementById('riderName').textContent = rider.name;
+  document.getElementById('riderSub').textContent = `${rider.rating} ★ · Bicicleta urbana`;
+  document.getElementById('trackingPrice').textContent = currentTrip.priceText;
+  document.getElementById('trackingPay').textContent = currentTrip.payment;
+  document.getElementById('deliveryCodeTag').textContent = `Cód. ${currentTrip.code}`;
+  document.getElementById('trackingClientAddress').textContent = `${currentTrip.client} · ${currentTrip.address}`;
+
+  document.getElementById('tripProgressFill').style.width = '30%';
+  document.getElementById('trackingEyebrow').textContent = 'Ciclista aceitou · Indo para a loja';
+  document.getElementById('trackingHeadline').textContent = 'Chega na loja em 2 min';
+  document.getElementById('trackingActions').innerHTML = `
+    <button type="button" class="btn-uber-ghost" id="skipToArrivedBtn">
+      Confirmar que o ciclista chegou
+    </button>
+  `;
+
+  showSheetStage('stage-tracking');
+
+  document.getElementById('skipToArrivedBtn')?.addEventListener('click', () => {
+    stopRiderAnimation();
+    startPhaseArrivedAtStore();
+  });
+
+  // Fetch real street path from rider -> store and animate rider moving to store
+  const approach = await fetchRealRoute(riderStart, pickupCoords);
+  const approachCoords = approach?.geometry?.coordinates?.length >= 2
+    ? [riderStart, ...approach.geometry.coordinates, pickupCoords]
+    : [riderStart, pickupCoords];
+
+  animateRiderAlongCoords(approachCoords, 6500, () => {
+    startPhaseArrivedAtStore();
+  });
+}
+
+function startPhaseArrivedAtStore() {
+  if (!currentTrip) return;
+  activeRiderMarker?.setLngLat(pickupCoords);
+  document.getElementById('tripProgressFill').style.width = '55%';
+  document.getElementById('trackingEyebrow').textContent = 'Na porta da loja';
+  document.getElementById('trackingHeadline').textContent = `${currentTrip.rider.name.split(' ')[0]} chegou para retirar`;
+  document.getElementById('trackingActions').innerHTML = `
+    <button type="button" class="btn-uber-primary" id="confirmHandoverBtn">
+      <span>Pegou o produto · Sair para entrega</span>
+      <i data-lucide="arrow-right"></i>
+    </button>
+  `;
+  if (window.lucide) window.lucide.createIcons();
+
+  document.getElementById('confirmHandoverBtn')?.addEventListener('click', () => {
+    startPhaseOutForDelivery();
+  });
+}
+
+function startPhaseOutForDelivery() {
+  if (!currentTrip) return;
+  document.getElementById('tripProgressFill').style.width = '82%';
+  document.getElementById('trackingEyebrow').textContent = 'Saiu para entrega';
+  document.getElementById('trackingHeadline').textContent = `Chega na cliente às ${currentTrip.etaClock}`;
+  document.getElementById('trackingActions').innerHTML = `
+    <button type="button" class="btn-uber-ghost" id="finishNowBtn">
+      Acompanhando entrega em tempo real...
+    </button>
+  `;
+
+  drawRouteOnMap(currentTrip.routeCoords);
+  animateRiderAlongCoords(currentTrip.routeCoords, 8000, () => {
+    startPhaseDelivered();
+  });
+}
+
+function startPhaseDelivered() {
+  if (!currentTrip) return;
+  document.getElementById('tripProgressFill').style.width = '100%';
+  document.getElementById('trackingEyebrow').textContent = 'Entrega concluída';
+  document.getElementById('trackingHeadline').textContent = `${currentTrip.client} recebeu o pedido`;
+  document.getElementById('trackingActions').innerHTML = `
+    <button type="button" class="btn-uber-primary" id="newDeliveryResetBtn">
+      <span>Nova entrega</span>
+      <i data-lucide="plus"></i>
+    </button>
+  `;
+  if (window.lucide) window.lucide.createIcons();
+
+  // Update order status to entregue
+  const orders = safeJsonParse(localStorage.getItem(ORDERS_STORAGE_KEY), []);
+  const target = orders.find((o) => o.code === currentTrip.orderCode);
+  if (target) {
+    target.status = 'entregue';
+    localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(orders));
+    renderOrders();
+  }
+
+  document.getElementById('newDeliveryResetBtn')?.addEventListener('click', () => {
+    clearRouteOnMap();
+    dropoffCoords = null;
+    currentTrip = null;
+    document.getElementById('clientNameInput').value = '';
+    document.getElementById('lojaDropoffInput').value = '';
+    document.getElementById('tripSummaryBox').hidden = true;
+    renderStoreAndOnlineBikes();
+    mapInstance?.flyTo({ center: pickupCoords, zoom: 16.6, pitch: 54, bearing: -16, duration: 900 });
+    showSheetStage('stage-home');
   });
 }
 
 /* ==========================================================================
-   Orders & Vitrine
+   Orders & Vitrine (Clean App Cards, Zero Tables)
    ========================================================================== */
 function renderOrders() {
-  const tbody = document.getElementById('lojaOrdersBody');
-  const badge = document.getElementById('ordersBadge');
+  const list = document.getElementById('lojaOrdersList');
+  const dot = document.getElementById('ordersDot');
   const orders = safeJsonParse(localStorage.getItem(ORDERS_STORAGE_KEY), []);
 
-  const openCount = orders.filter((o) => o.status === 'novo' || o.status === 'chamando').length;
-  if (badge) {
-    badge.textContent = String(openCount);
-    badge.classList.toggle('is-zero', openCount === 0);
-  }
+  const hasOpen = orders.some((o) => o.status !== 'entregue');
+  if (dot) dot.hidden = !hasOpen;
 
-  if (!tbody) return;
-  tbody.innerHTML = orders
+  if (!list) return;
+  list.innerHTML = orders
     .map((o, idx) => {
       const pill =
         o.status === 'entregue'
-          ? '<span class="status-pill is-approved">Entregue</span>'
-          : o.status === 'chamando'
-          ? '<span class="status-pill is-pending">Chamando bike</span>'
-          : '<span class="status-pill is-pending">Novo pedido</span>';
+          ? '<span class="status-pill is-done">Entregue</span>'
+          : o.status === 'em_rota'
+          ? '<span class="status-pill is-live">Em andamento</span>'
+          : '<span class="status-pill is-live">Novo pedido</span>';
 
-      const actionBtn =
+      const action =
         o.status === 'novo'
-          ? `<button type="button" class="btn-table-action" data-dispatch-order="${idx}">Chamar bike</button>`
-          : '<span class="cell-muted">—</span>';
+          ? `<button type="button" class="btn-dispatch-mini" data-dispatch-order="${idx}">Chamar ciclista</button>`
+          : `<span class="order-price-tag">${escapeHtml(o.value)} · ${escapeHtml(o.payment)}</span>`;
 
       return `
-        <tr>
-          <td><span class="cell-strong">${escapeHtml(o.code)}</span></td>
-          <td>${escapeHtml(o.client)}</td>
-          <td>${escapeHtml(o.address)}</td>
-          <td>${escapeHtml(o.payment)}</td>
-          <td>
-            <span class="cell-strong">${escapeHtml(o.value)}</span>
-            <span class="cell-muted">${escapeHtml(o.distance)}</span>
-          </td>
-          <td>${pill}</td>
-          <td class="col-right">${actionBtn}</td>
-        </tr>
+        <article class="order-app-card">
+          <div class="order-card-top">
+            <strong class="order-client">${escapeHtml(o.client)}</strong>
+            ${pill}
+          </div>
+          <p class="order-addr">${escapeHtml(o.address)}</p>
+          <div class="order-card-foot">
+            <span>${escapeHtml(o.code)} · ${escapeHtml(o.distance)}</span>
+            ${action}
+          </div>
+        </article>
       `;
     })
     .join('');
 
-  tbody.querySelectorAll('[data-dispatch-order]').forEach((btn) => {
+  list.querySelectorAll('[data-dispatch-order]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const order = orders[Number(btn.getAttribute('data-dispatch-order'))];
       if (!order) return;
-      switchLojaSection('inicio');
-      const nameInput = document.getElementById('clientNameInput');
-      const dropInput = document.getElementById('lojaDropoffInput');
-      if (nameInput) nameInput.value = order.client;
-      if (dropInput) dropInput.value = order.address;
+      switchTab('inicio');
+      showSheetStage('stage-compose');
+      document.getElementById('clientNameInput').value = order.client;
+      document.getElementById('lojaDropoffInput').value = order.address;
       const results = await fetchSuggestions(order.address);
       if (results[0]) {
         dropoffCoords = results[0].coords;
-        updateMapRoute();
+        previewDeliveryRoute();
       }
     });
   });
@@ -800,16 +958,17 @@ function renderVitrine() {
   grid.innerHTML = items
     .map(
       (p, idx) => `
-        <article class="prod-card ${p.active ? '' : 'is-paused'}">
-          <div class="prod-top">
-            <span class="prod-cat">${escapeHtml(p.cat)}</span>
-            <span class="status-pill ${p.active ? 'is-approved' : 'is-pending'}">${p.active ? 'Ativo' : 'Pausado'}</span>
+        <article class="prod-app-card ${p.active ? '' : 'is-paused'}">
+          <div class="prod-app-left">
+            <strong>${escapeHtml(p.name)}</strong>
+            <span>${escapeHtml(p.cat)} · ${p.active ? 'Ativo na vitrine' : 'Pausado'}</span>
           </div>
-          <h3 class="prod-name">${escapeHtml(p.name)}</h3>
-          <div class="prod-price">R$ ${escapeHtml(p.price)}</div>
-          <button type="button" class="prod-toggle-btn" data-toggle-prod="${idx}">
-            ${p.active ? 'Pausar na vitrine' : 'Ativar na vitrine'}
-          </button>
+          <div class="prod-app-right">
+            <span class="prod-price">R$ ${escapeHtml(p.price)}</span>
+            <button type="button" class="prod-toggle-link" data-toggle-prod="${idx}">
+              ${p.active ? 'Pausar' : 'Ativar'}
+            </button>
+          </div>
         </article>
       `
     )
