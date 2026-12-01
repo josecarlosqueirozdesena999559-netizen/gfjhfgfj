@@ -77,6 +77,92 @@ a {
 }
 
 /* ==========================================================================
+   Admin Login Gate
+   ========================================================================== */
+.admin-auth-gate {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 18px;
+  background-color: var(--bg-primary);
+}
+
+.admin-auth-card {
+  width: 100%;
+  max-width: 380px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 32px 28px;
+}
+
+.admin-auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.admin-auth-title {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  margin-bottom: 6px;
+}
+
+.admin-auth-sub {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  margin-bottom: 22px;
+  line-height: 1.5;
+}
+
+.admin-field {
+  margin-bottom: 14px;
+}
+
+.admin-input {
+  width: 100%;
+  height: 46px;
+  padding-inline: 14px;
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-primary);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  font-size: 0.9375rem;
+  outline: none;
+  transition: border-color var(--transition);
+}
+
+.admin-input:focus {
+  border-color: var(--accent);
+}
+
+.btn-full-admin {
+  width: 100%;
+  height: 46px;
+  margin-top: 8px;
+  justify-content: space-between;
+}
+
+.admin-auth-back {
+  display: block;
+  text-align: center;
+  margin-top: 18px;
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.admin-auth-back:hover {
+  color: var(--accent);
+}
+
+/* ==========================================================================
    Shell Layout
    ========================================================================== */
 .admin-shell {

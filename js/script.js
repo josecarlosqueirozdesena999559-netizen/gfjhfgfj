@@ -1506,6 +1506,24 @@ function initAuthFlow() {
         return;
       }
 
+      // Direct Admin shortcut if logging in with configured admin credentials
+      if (mode === 'login') {
+        const cfg = window.GIRO_CONFIG || {};
+        const typedContact = (document.getElementById('loginContactInput')?.value || '')
+          .trim()
+          .toLowerCase();
+        if (
+          cfg.adminEmail &&
+          cfg.adminPassword &&
+          typedContact === String(cfg.adminEmail).trim().toLowerCase() &&
+          password === String(cfg.adminPassword)
+        ) {
+          sessionStorage.setItem('giro_admin_session_v1', 'ok');
+          window.location.href = 'admin.html';
+          return;
+        }
+      }
+
       if (mode === 'bike') {
         const record = {
           id: `reg-bike-${Date.now()}`,

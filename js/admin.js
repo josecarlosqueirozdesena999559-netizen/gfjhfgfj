@@ -5,7 +5,16 @@
 const REGISTRATIONS_KEY = 'giro_registrations_v1';
 const BLOCKED_CPFS_KEY = 'giro_blocked_cpfs_v1';
 const ANALYSIS_STORAGE_KEY = 'giro_pending_analysis_v1';
+const ADMIN_SESSION_KEY = 'giro_admin_session_v1';
 const NINETY_DAYS_MS = 90 * 24 * 60 * 60 * 1000;
+
+function getAdminCredentials() {
+  const cfg = window.GIRO_CONFIG || {};
+  return {
+    email: String(cfg.adminEmail || '').trim().toLowerCase(),
+    password: String(cfg.adminPassword || '')
+  };
+}
 
 const SECTION_META = {
   cadastros: {
@@ -90,12 +99,65 @@ document.addEventListener('DOMContentLoaded', () => {
     window.lucide.createIcons();
   }
 
+  initAdminAuthGate();
   initNavigation();
   initFiltersAndSearch();
   initDossierActions();
   initLightbox();
   renderAll();
 });
+
+function initAdminAuthGate() {
+  const gate = document.getElementById('adminAuthGate');
+  const shell = document.getElementById('adminShell');
+  const form = document.getElementById('adminLoginForm');
+  const emailInput = document.getElementById('adminEmailInput');
+  const passInput = document.getElementById('adminPasswordInput');
+  const errorEl = document.getElementById('adminLoginError');
+  const logoutBtn = document.getElementById('adminLogoutBtn');
+
+  const setAuthenticated = (isAuth) => {
+    if (gate) gate.hidden = isAuth;
+    if (shell) shell.hidden = !isAuth;
+    if (isAuth) {
+      renderAll();
+    } else if (emailInput) {
+      setTimeout(() => emailInput.focus(), 40);
+    }
+  };
+
+  const isLoggedIn = sessionStorage.getItem(ADMIN_SESSION_KEY) === 'ok';
+  setAuthenticated(isLoggedIn);
+
+  form?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const creds = getAdminCredentials();
+    const typedEmail = (emailInput?.value || '').trim().toLowerCase();
+    const typedPass = passInput?.value || '';
+
+    if (!creds.email || !creds.password) {
+      if (errorEl) {
+        errorEl.textContent = 'Credenciais locais não configuradas em js/config.js.';
+      }
+      return;
+    }
+
+    if (typedEmail === creds.email && typedPass === creds.password) {
+      if (errorEl) errorEl.textContent = '';
+      sessionStorage.setItem(ADMIN_SESSION_KEY, 'ok');
+      setAuthenticated(true);
+    } else {
+      if (errorEl) errorEl.textContent = 'E-mail ou senha de administrador inválidos.';
+      passInput?.focus();
+    }
+  });
+
+  logoutBtn?.addEventListener('click', () => {
+    sessionStorage.removeItem(ADMIN_SESSION_KEY);
+    if (form) form.reset();
+    setAuthenticated(false);
+  });
+}
 
 /**
  * Seeds realistic sample folders only if none exist yet in localStorage.

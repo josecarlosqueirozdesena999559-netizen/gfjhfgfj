@@ -1,4 +1,6 @@
-// Copie este arquivo para js/config.js e informe seu token público do Mapbox
+// Copie este arquivo para js/config.js e preencha suas credenciais locais
 window.GIRO_CONFIG = {
-  mapboxToken: 'SEU_TOKEN_MAPBOX_AQUI'
+  mapboxToken: 'SEU_TOKEN_MAPBOX_AQUI',
+  adminEmail: 'admin@giro.app',
+  adminPassword: 'DEFINA_UMA_SENHA_FORTE'
 };
