@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#080A08">
+  <title>GIRO Admin — Gestão de Cadastros e Operação</title>
+
+  <link rel="icon" type="image/png" href="assets/icons/favicon.png">
+
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Admin Styles -->
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+  <div class="admin-shell">
+    <!-- Sidebar -->
+    <aside class="admin-sidebar" id="adminSidebar" aria-label="Menu administrativo">
+      <div class="sidebar-top">
+        <a href="index.html" class="sidebar-brand" title="Voltar ao site GIRO">
+          <img src="assets/images/giro-logo.png" alt="GIRO" class="brand-logo" width="84" height="20">
+          <span class="admin-tag">Admin</span>
+        </a>
+        <button type="button" class="sidebar-close-btn" id="sidebarCloseBtn" aria-label="Fechar menu">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button type="button" class="side-link is-active" data-section="cadastros">
+          <i data-lucide="folder-open"></i>
+          <span>Cadastros</span>
+          <span class="side-badge" id="pendingBadge">0</span>
+        </button>
+
+        <button type="button" class="side-link" data-section="usuarios">
+          <i data-lucide="users"></i>
+          <span>Usuários</span>
+        </button>
+
+        <button type="button" class="side-link" data-section="motoristas">
+          <i data-lucide="bike"></i>
+          <span>Motoristas</span>
+        </button>
+
+        <button type="button" class="side-link" data-section="entregas">
+          <i data-lucide="route"></i>
+          <span>Entregas</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="index.html" class="side-back-link">
+          <i data-lucide="arrow-left"></i>
+          <span>Voltar ao site</span>
+        </a>
+      </div>
+    </aside>
+
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <!-- Main Workspace -->
+    <div class="admin-main">
+      <header class="admin-topbar">
+        <div class="topbar-left">
+          <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Abrir menu">
+            <i data-lucide="menu"></i>
+          </button>
+          <div>
+            <h1 class="topbar-title" id="topbarTitle">Cadastros</h1>
+            <p class="topbar-sub" id="topbarSub">Pastas individuais para análise, fotos e validação de CPF.</p>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="search-box">
+            <i data-lucide="search"></i>
+            <input type="search" id="adminSearchInput" placeholder="Buscar nome, loja ou CPF..." autocomplete="off">
+          </div>
+        </div>
+      </header>
+
+      <div class="admin-content">
+        <!-- ================= SECTION 1: CADASTROS (PASTAS) ================= -->
+        <section class="admin-section is-active" id="sec-cadastros">
+          <!-- Summary KPIs -->
+          <div class="kpi-strip" id="cadastrosKpis"></div>
+
+          <!-- Filter Tabs -->
+          <div class="filter-row" id="cadastrosFilterRow">
+            <button type="button" class="filter-pill is-active" data-cad-filter="todos">Todos</button>
+            <button type="button" class="filter-pill" data-cad-filter="em_analise">Em análise</button>
+            <button type="button" class="filter-pill" data-cad-filter="aprovado">Aprovados</button>
+            <button type="button" class="filter-pill" data-cad-filter="reprovado">Reprovados (90 dias)</button>
+          </div>
+
+          <!-- Folders Grid View -->
+          <div class="folders-grid" id="foldersGrid"></div>
+
+          <!-- Opened Folder Dossier View -->
+          <div class="folder-dossier" id="folderDossier" hidden>
+            <div class="dossier-topbar">
+              <button type="button" class="btn-back-folders" id="backToFoldersBtn">
+                <i data-lucide="arrow-left"></i>
+                <span>Voltar para pastas</span>
+              </button>
+              <span class="status-pill" id="dossierStatusPill">Em análise</span>
+            </div>
+
+            <div class="dossier-layout">
+              <!-- Left: Info & Decision -->
+              <div class="dossier-col">
+                <div class="dossier-block">
+                  <div class="dossier-head">
+                    <span class="dossier-role-tag" id="dossierRoleTag">Ciclista</span>
+                    <h2 class="dossier-name" id="dossierName">—</h2>
+                    <p class="dossier-date" id="dossierDate">—</p>
+                  </div>
+
+                  <dl class="dossier-meta-list" id="dossierMetaList"></dl>
+                </div>
+
+                <!-- Retention / Decision Banner -->
+                <div class="dossier-block" id="dossierDecisionBlock">
+                  <h3 class="block-title">Análise do cadastro</h3>
+
+                  <div class="decision-notice" id="dossierDecisionNotice" hidden></div>
+
+                  <div class="decision-actions" id="dossierDecisionActions">
+                    <button type="button" class="btn-approve" id="approveRegBtn">
+                      <i data-lucide="check"></i>
+                      <span>Aprovar cadastro</span>
+                    </button>
+                    <button type="button" class="btn-reject" id="openRejectFormBtn">
+                      <i data-lucide="x"></i>
+                      <span>Reprovar e reter CPF (90 dias)</span>
+                    </button>
+                  </div>
+
+                  <!-- Reject Reason Form -->
+                  <div class="reject-form" id="rejectFormBox" hidden>
+                    <label for="rejectReasonInput" class="form-label">Motivo da reprovação</label>
+                    <textarea
+                      id="rejectReasonInput"
+                      class="reject-textarea"
+                      rows="3"
+                      placeholder="Ex.: Foto da bicicleta ilegível, documento divergente ou bicicleta fora do padrão..."
+                    ></textarea>
+                    <p class="reject-warning">
+                      <i data-lucide="shield-alert"></i>
+                      <span>Ao reprovar, o CPF informado ficará retido por <strong>90 dias</strong> sem poder abrir novo cadastro.</span>
+                    </p>
+                    <p class="form-error" id="rejectErrorMsg"></p>
+                    <div class="reject-form-actions">
+                      <button type="button" class="btn-neutral" id="cancelRejectBtn">Cancelar</button>
+                      <button type="button" class="btn-reject-confirm" id="confirmRejectBtn">
+                        Confirmar reprovação (90 dias)
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Right: Captured Camera Photos -->
+              <div class="dossier-col">
+                <div class="dossier-block">
+                  <h3 class="block-title">Imagens da pasta</h3>
+                  <p class="block-sub">Fotos capturadas pela câmera no envio do cadastro. Clique para ampliar.</p>
+                  <div class="dossier-photos-grid" id="dossierPhotosGrid"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= SECTION 2: USUÁRIOS ================= -->
+        <section class="admin-section" id="sec-usuarios">
+          <div class="filter-row" id="usersFilterRow">
+            <button type="button" class="filter-pill is-active" data-user-filter="todos">Todos</button>
+            <button type="button" class="filter-pill" data-user-filter="loja">Lojas e comércios</button>
+            <button type="button" class="filter-pill" data-user-filter="cliente">Clientes</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Nome / Negócio</th>
+                  <th>Tipo</th>
+                  <th>CPF</th>
+                  <th>Contato / Endereço</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="usersTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ================= SECTION 3: MOTORISTAS (CICLISTAS) ================= -->
+        <section class="admin-section" id="sec-motoristas">
+          <div class="filter-row" id="driversFilterRow">
+            <button type="button" class="filter-pill is-active" data-driver-filter="todos">Todos</button>
+            <button type="button" class="filter-pill" data-driver-filter="aprovado">Aprovados</button>
+            <button type="button" class="filter-pill" data-driver-filter="em_analise">Em análise</button>
+            <button type="button" class="filter-pill" data-driver-filter="reprovado">Retidos (90 dias)</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Ciclista</th>
+                  <th>CPF</th>
+                  <th>Idade</th>
+                  <th>Contato</th>
+                  <th>Status / Retenção</th>
+                  <th>Pasta</th>
+                </tr>
+              </thead>
+              <tbody id="driversTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ================= SECTION 4: ENTREGAS ================= -->
+        <section class="admin-section" id="sec-entregas">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>Comércio solicitante</th>
+                  <th>Destino</th>
+                  <th>Ciclista</th>
+                  <th>Distância / Valor</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="deliveriesTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Image Lightbox -->
+  <div class="lightbox" id="photoLightbox" aria-hidden="true" role="dialog" aria-modal="true">
+    <button type="button" class="lightbox-close" id="lightboxClose" aria-label="Fechar imagem">
+      <i data-lucide="x"></i>
+    </button>
+    <figure class="lightbox-figure">
+      <img id="lightboxImg" src="" alt="Foto ampliada">
+      <figcaption id="lightboxCaption"></figcaption>
+    </figure>
+  </div>
+
+  <!-- Lucide Icons via CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Admin Vanilla JS -->
+  <script src="js/admin.js"></script>
+</body>
+</html>

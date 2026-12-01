@@ -998,7 +998,35 @@ function initPartnerView() {
  * Clean Step-by-Step Login, Registration (Client / Bike / Store), Live Camera & Persistent Analysis.
  */
 const ANALYSIS_STORAGE_KEY = 'giro_pending_analysis_v1';
+const REGISTRATIONS_KEY = 'giro_registrations_v1';
+const BLOCKED_CPFS_KEY = 'giro_blocked_cpfs_v1';
 let openAuthScreen = () => {};
+
+function getBlockedCpfInfo(cpfRaw) {
+  try {
+    const digits = String(cpfRaw || '').replace(/\D/g, '');
+    if (!digits) return null;
+    const map = JSON.parse(localStorage.getItem(BLOCKED_CPFS_KEY) || '{}');
+    const info = map[digits];
+    if (info && info.blockedUntil && info.blockedUntil > Date.now()) {
+      return info;
+    }
+  } catch {
+    // Ignore
+  }
+  return null;
+}
+
+function appendRegistrationToAdmin(record) {
+  try {
+    const list = JSON.parse(localStorage.getItem(REGISTRATIONS_KEY) || '[]');
+    const next = Array.isArray(list) ? list : [];
+    next.unshift(record);
+    localStorage.setItem(REGISTRATIONS_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
 
 function initAuthFlow() {
   const authView = document.getElementById('authView');
@@ -1054,6 +1082,40 @@ function initAuthFlow() {
     const downloadRow = document.getElementById('appDownloadRow');
     const appNotice = document.getElementById('appDownloadNotice');
     if (appNotice) appNotice.hidden = true;
+
+    if (record.status === 'aprovado') {
+      if (titleEl) titleEl.textContent = 'Cadastro aprovado!';
+      if (subEl) {
+        subEl.textContent =
+          record.role === 'bike'
+            ? 'Sua bike e seus documentos foram verificados. Agora você já pode baixar o aplicativo GIRO e começar a pedalar.'
+            : 'Sua loja foi aprovada. Baixe o aplicativo GIRO para receber pedidos e chamar ciclistas.';
+      }
+      if (thirdIconEl) thirdIconEl.src = 'assets/icons/illo-phone.svg';
+      if (thirdTitleEl) thirdTitleEl.textContent = 'Baixe o aplicativo GIRO';
+      if (appMetaEl) {
+        appMetaEl.textContent = 'Seu acesso no aplicativo está liberado';
+      }
+      if (downloadRow) downloadRow.hidden = false;
+      return;
+    }
+
+    if (record.status === 'reprovado') {
+      const untilStr = record.blockedUntil
+        ? new Date(record.blockedUntil).toLocaleDateString('pt-BR')
+        : '90 dias';
+      if (titleEl) titleEl.textContent = 'Cadastro reprovado';
+      if (subEl) {
+        subEl.textContent = `Motivo: ${record.rejectionReason || 'Não aprovado na verificação'}. O CPF informado ficará retido por 90 dias (até ${untilStr}).`;
+      }
+      if (thirdIconEl) thirdIconEl.src = 'assets/icons/illo-shield.svg';
+      if (thirdTitleEl) thirdTitleEl.textContent = 'CPF retido por 90 dias';
+      if (appMetaEl) {
+        appMetaEl.textContent = `Novo cadastro liberado somente após ${untilStr}`;
+      }
+      if (downloadRow) downloadRow.hidden = true;
+      return;
+    }
 
     if (record.role === 'bike') {
       if (titleEl) titleEl.textContent = 'Cadastro da bike em análise';
@@ -1191,7 +1253,7 @@ function initAuthFlow() {
 
   openAuthScreen = (initialMode = 'login') => {
     const pending = getPendingAnalysis();
-    if (pending && pending.status === 'em_analise') {
+    if (pending && (pending.status === 'em_analise' || pending.status === 'aprovado' || pending.status === 'reprovado')) {
       populateAnalysisScreen(pending);
       showStep('analysis-pending');
     } else {
@@ -1393,6 +1455,16 @@ function initAuthFlow() {
           input?.focus();
           return;
         }
+        const blocked = getBlockedCpfInfo(digits);
+        if (blocked) {
+          const untilDate = new Date(blocked.blockedUntil).toLocaleDateString('pt-BR');
+          setError(
+            currentKey,
+            `CPF retido por 90 dias até ${untilDate}. Motivo: ${blocked.reason}`
+          );
+          input?.focus();
+          return;
+        }
       }
 
       if (currentKey === 'bike-age') {
@@ -1436,12 +1508,20 @@ function initAuthFlow() {
 
       if (mode === 'bike') {
         const record = {
+          id: `reg-bike-${Date.now()}`,
           role: 'bike',
           status: 'em_analise',
           name: document.getElementById('bikeNameInput')?.value.trim() || 'Ciclista',
+          cpf: document.getElementById('bikeCpfInput')?.value.trim() || '',
           age: document.getElementById('bikeAgeInput')?.value.trim() || '',
+          contact: document.getElementById('bikeContactInput')?.value.trim() || '',
+          photos: [
+            { label: 'Foto da bicicleta (câmera)', src: capturedPhotos.bike || 'assets/icons/illo-bike.svg' },
+            { label: 'Foto do condutor (câmera)', src: capturedPhotos.rider || 'assets/icons/illo-user.svg' }
+          ],
           createdAt: Date.now()
         };
+        appendRegistrationToAdmin(record);
         savePendingAnalysis(record);
         populateAnalysisScreen(record);
         showStep('analysis-pending');
@@ -1450,13 +1530,19 @@ function initAuthFlow() {
 
       if (mode === 'store') {
         const record = {
+          id: `reg-store-${Date.now()}`,
           role: 'store',
           status: 'em_analise',
           storeName: document.getElementById('storeNameInput')?.value.trim() || 'Sua loja',
           ownerName: document.getElementById('storeOwnerInput')?.value.trim() || 'Responsável',
+          cpf: document.getElementById('storeCpfInput')?.value.trim() || '',
           address: document.getElementById('storeAddressInput')?.value.trim() || '',
+          photos: [
+            { label: 'Foto da loja (câmera)', src: capturedPhotos.store || 'assets/images/store-padaria.jpg' }
+          ],
           createdAt: Date.now()
         };
+        appendRegistrationToAdmin(record);
         savePendingAnalysis(record);
         populateAnalysisScreen(record);
         showStep('analysis-pending');
