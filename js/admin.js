@@ -437,8 +437,6 @@ function renderDashboard() {
   const approvedBikes = bikes.filter((r) => r.status === 'aprovado').length;
   const rejectedBikes = bikes.filter((r) => r.status === 'reprovado').length;
   const totalUsers = stores.length + SAMPLE_CLIENTS.length;
-  const activeDeliveries = SAMPLE_DELIVERIES.filter((d) => d.status !== 'entregue').length;
-  const doneDeliveries = SAMPLE_DELIVERIES.filter((d) => d.status === 'entregue').length;
 
   const kpiEl = document.getElementById('dashboardKpis');
   if (kpiEl) {
@@ -448,7 +446,7 @@ function renderDashboard() {
         <strong class="kpi-val">${pendingBikes}</strong>
       </div>
       <div class="kpi-box">
-        <span class="kpi-label">Ciclistas aprovados</span>
+        <span class="kpi-label">Motoristas aprovados</span>
         <strong class="kpi-val is-accent">${approvedBikes}</strong>
       </div>
       <div class="kpi-box">
@@ -461,73 +459,6 @@ function renderDashboard() {
       </div>
     `;
   }
-
-  const summaryBody = document.getElementById('dashSummaryBody');
-  if (summaryBody) {
-    const rows = [
-      {
-        title: 'Cadastros de ciclistas',
-        sub: 'Pastas com fotos da câmera e validação de CPF',
-        active: approvedBikes,
-        pending: pendingBikes,
-        blocked: rejectedBikes,
-        target: 'cadastros',
-        cta: 'Abrir pastas'
-      },
-      {
-        title: 'Lojas e usuários',
-        sub: `${stores.length} ${stores.length === 1 ? 'loja' : 'lojas'} e ${SAMPLE_CLIENTS.length} clientes (sem análise)`,
-        active: totalUsers,
-        pending: 0,
-        blocked: 0,
-        target: 'usuarios',
-        cta: 'Ver usuários'
-      },
-      {
-        title: 'Motoristas (Bikes)',
-        sub: 'Entregadores cadastrados na cidade',
-        active: approvedBikes,
-        pending: pendingBikes,
-        blocked: rejectedBikes,
-        target: 'motoristas',
-        cta: 'Ver motoristas'
-      },
-      {
-        title: 'Entregas locais',
-        sub: `${activeDeliveries} em andamento · ${doneDeliveries} concluída`,
-        active: SAMPLE_DELIVERIES.length,
-        pending: activeDeliveries,
-        blocked: 0,
-        target: 'entregas',
-        cta: 'Ver entregas'
-      }
-    ];
-
-    summaryBody.innerHTML = rows
-      .map(
-        (r) => `
-          <tr>
-            <td>
-              <span class="cell-strong">${escapeHtml(r.title)}</span>
-              <span class="cell-muted">${escapeHtml(r.sub)}</span>
-            </td>
-            <td class="cell-mono"><strong>${r.active}</strong></td>
-            <td class="cell-mono">${r.pending > 0 ? `<span class="status-pill is-pending">${r.pending}</span>` : '—'}</td>
-            <td class="cell-mono">${r.blocked > 0 ? `<span class="status-pill is-rejected">${r.blocked}</span>` : '—'}</td>
-            <td class="col-right">
-              <button type="button" class="btn-open-folder-sm" data-jump-section="${r.target}">
-                ${r.cta}
-              </button>
-            </td>
-          </tr>
-        `
-      )
-      .join('');
-
-    summaryBody.querySelectorAll('[data-jump-section]').forEach((btn) => {
-      btn.addEventListener('click', () => switchSection(btn.getAttribute('data-jump-section')));
-    });
-  }
 }
 
 function matchesSearch(fields) {
@@ -536,17 +467,14 @@ function matchesSearch(fields) {
 }
 
 function renderCadastros() {
-  // Only cyclists (bike) appear as review folders — stores and clients have no analysis
-  const regs = loadRegistrations().filter((r) => r.role === 'bike');
-  const filterRow = document.getElementById('cadastrosFilterRow');
+  const allBikes = loadRegistrations().filter((r) => r.role === 'bike');
   const grid = document.getElementById('foldersGrid');
   const dossier = document.getElementById('folderDossier');
 
   if (openedFolderId) {
-    const rec = regs.find((r) => r.id === openedFolderId);
+    const rec = allBikes.find((r) => r.id === openedFolderId);
     if (rec) {
       if (grid) grid.hidden = true;
-      if (filterRow) filterRow.hidden = true;
       if (dossier) dossier.hidden = false;
       renderDossier(rec);
       return;
@@ -556,19 +484,19 @@ function renderCadastros() {
 
   if (dossier) dossier.hidden = true;
   if (grid) grid.hidden = false;
-  if (filterRow) filterRow.hidden = false;
 
-  const filtered = regs.filter((r) => {
-    if (cadFilter !== 'todos' && r.status !== cadFilter) return false;
-    return matchesSearch([r.name, r.storeName, r.ownerName, r.cpf, r.contact, r.address]);
+  // Cadastros shows ONLY cyclists currently awaiting analysis
+  const pendingOnly = allBikes.filter((r) => {
+    if (r.status !== 'em_analise') return false;
+    return matchesSearch([r.name, r.cpf, r.contact]);
   });
 
-  if (!filtered.length) {
-    grid.innerHTML = '<div class="empty-state">Nenhuma pasta encontrada neste filtro.</div>';
+  if (!pendingOnly.length) {
+    grid.innerHTML = '<div class="empty-state">Nenhum cadastro em análise no momento.</div>';
     return;
   }
 
-  grid.innerHTML = filtered
+  grid.innerHTML = pendingOnly
     .map((r) => {
       const displayName = r.role === 'store' ? r.storeName : r.name;
       const roleLabel = r.role === 'store' ? 'Loja / Comércio' : 'Ciclista (Bike)';
@@ -887,14 +815,14 @@ function renderDrivers() {
   const tbody = document.getElementById('driversTableBody');
   if (!tbody) return;
 
+  // Motoristas shows ONLY approved cyclists
   const drivers = loadRegistrations().filter((r) => {
-    if (r.role !== 'bike') return false;
-    if (driverFilter !== 'todos' && r.status !== driverFilter) return false;
+    if (r.role !== 'bike' || r.status !== 'aprovado') return false;
     return matchesSearch([r.name, r.cpf, r.contact, r.age]);
   });
 
   if (!drivers.length) {
-    tbody.innerHTML = '<tr><td colspan="6">Nenhum ciclista encontrado.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="6">Nenhum motorista aprovado encontrado.</td></tr>';
     return;
   }
 

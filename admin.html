@@ -145,41 +145,10 @@
         <!-- ================= SECTION 0: DASHBOARD ================= -->
         <section class="admin-section is-active" id="sec-dashboard">
           <div class="kpi-strip" id="dashboardKpis"></div>
-
-          <div class="table-card">
-            <div class="table-card-head">
-              <div>
-                <h2 class="table-card-title">Resumo da plataforma</h2>
-                <p class="table-card-sub">Distribuição geral por módulo da operação GIRO.</p>
-              </div>
-            </div>
-            <div class="table-wrap is-flush">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>Módulo</th>
-                    <th>Ativos / Aprovados</th>
-                    <th>Em análise</th>
-                    <th>Retidos (90 dias)</th>
-                    <th class="col-right">Acesso</th>
-                  </tr>
-                </thead>
-                <tbody id="dashSummaryBody"></tbody>
-              </table>
-            </div>
-          </div>
         </section>
 
-        <!-- ================= SECTION 1: CADASTROS (PASTAS DE CICLISTAS) ================= -->
+        <!-- ================= SECTION 1: CADASTROS (PASTAS EM ANÁLISE) ================= -->
         <section class="admin-section" id="sec-cadastros">
-          <!-- Filter Tabs -->
-          <div class="filter-row" id="cadastrosFilterRow">
-            <button type="button" class="filter-pill is-active" data-cad-filter="todos">Todos</button>
-            <button type="button" class="filter-pill" data-cad-filter="em_analise">Em análise</button>
-            <button type="button" class="filter-pill" data-cad-filter="aprovado">Aprovados</button>
-            <button type="button" class="filter-pill" data-cad-filter="reprovado">Reprovados (90 dias)</button>
-          </div>
-
           <!-- Folders Grid View -->
           <div class="folders-grid" id="foldersGrid"></div>
 
@@ -282,14 +251,8 @@
           </div>
         </section>
 
-        <!-- ================= SECTION 3: MOTORISTAS (CICLISTAS) ================= -->
+        <!-- ================= SECTION 3: MOTORISTAS (APENAS APROVADOS) ================= -->
         <section class="admin-section" id="sec-motoristas">
-          <div class="filter-row" id="driversFilterRow">
-            <button type="button" class="filter-pill is-active" data-driver-filter="todos">Todos</button>
-            <button type="button" class="filter-pill" data-driver-filter="aprovado">Aprovados</button>
-            <button type="button" class="filter-pill" data-driver-filter="em_analise">Em análise</button>
-            <button type="button" class="filter-pill" data-driver-filter="reprovado">Retidos (90 dias)</button>
-          </div>
           <div class="table-wrap">
             <table class="data-table">
               <thead>
@@ -298,7 +261,7 @@
                   <th>CPF</th>
                   <th>Idade</th>
                   <th>Contato</th>
-                  <th>Status / Retenção</th>
+                  <th>Status</th>
                   <th>Pasta</th>
                 </tr>
               </thead>
