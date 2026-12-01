@@ -4,19 +4,39 @@
 
 const MAPBOX_TOKEN = (window.GIRO_CONFIG && window.GIRO_CONFIG.mapboxToken) || '';
 
-// Tabela de preço GIRO para entregas locais de bicicleta (100% direto ao ciclista, sem taxas)
+// Tabela progressiva GIRO para entregas locais de bicicleta (100% direto ao ciclista, sem taxas)
 const BIKE_PRICING = {
-  baseFare: 5.0,     // Tarifa mínima (cobre até 1 km)
-  includedKm: 1.0,   // Franquia inicial inclusa na tarifa mínima
-  perExtraKm: 2.5,   // Valor por km adicional acima de 1 km
-  maxBikeKm: 8.0     // Raio recomendado para entrega local por bicicleta
+  baseFare: 5.0,       // Tarifa mínima (até 1,0 km)
+  includedKm: 1.0,     // Franquia inicial
+  midLimitKm: 4.0,     // Limite da faixa intermediária (1 km a 4 km)
+  perKmMid: 2.0,       // R$ 2,00/km entre 1 km e 4 km (acessível no bairro)
+  perKmLong: 2.5,      // R$ 2,50/km acima de 4 km (compensa esforço físico extra)
+  maxBikeKm: 8.0       // Raio padrão recomendado para entregas de bicicleta
 };
 
 function calculateBikeFare(distanceKm) {
-  const extraKm = Math.max(0, distanceKm - BIKE_PRICING.includedKm);
-  const raw = BIKE_PRICING.baseFare + extraKm * BIKE_PRICING.perExtraKm;
-  // Round to nearest R$ 0,50 for clean Pix/cash payment
+  let raw = BIKE_PRICING.baseFare;
+  if (distanceKm > BIKE_PRICING.includedKm) {
+    const midKm = Math.min(distanceKm, BIKE_PRICING.midLimitKm) - BIKE_PRICING.includedKm;
+    const longKm = Math.max(0, distanceKm - BIKE_PRICING.midLimitKm);
+    raw += midKm * BIKE_PRICING.perKmMid + longKm * BIKE_PRICING.perKmLong;
+  }
+  // Arredonda para múltiplos de R$ 0,50 (facilita Pix e troco)
   return Math.round(raw * 2) / 2;
+}
+
+function getRouteTierLabel(distanceKm) {
+  if (distanceKm <= 1.5) return 'Giro curto';
+  if (distanceKm <= 4.0) return 'Giro médio';
+  if (distanceKm <= BIKE_PRICING.maxBikeKm) return 'Giro longo';
+  return 'Fora do raio local';
+}
+
+function formatDuration(mins) {
+  if (mins < 60) return `${mins} min`;
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return m > 0 ? `${h}h ${m} min` : `${h}h`;
 }
 
 function formatBRL(value) {
@@ -185,7 +205,17 @@ function initRealMap3D() {
       source: 'giro-route-arrows',
       layout: {
         'icon-image': 'giro-route-arrow',
-        'icon-size': 0.82,
+        'icon-size': [
+          'interpolate',
+          ['linear'],
+          ['zoom'],
+          10,
+          0.46,
+          13,
+          0.62,
+          16,
+          0.84
+        ],
         'icon-rotate': ['get', 'bearing'],
         'icon-rotation-alignment': 'map',
         'icon-pitch-alignment': 'map',
@@ -195,6 +225,11 @@ function initRealMap3D() {
       paint: {
         'icon-opacity': ['get', 'opacity']
       }
+    });
+
+    // Keep map properly framed on orientation/window resize
+    window.addEventListener('resize', () => {
+      if (mapInstance) mapInstance.resize();
     });
 
     // Try real browser geolocation immediately
@@ -439,14 +474,27 @@ async function updateMarkersAndRoute() {
 
       startRouteArrowAnimation(geometry.coordinates);
 
+      const kmForCamera = realRoute
+        ? realRoute.distanceKm
+        : estimateDistanceKm(pickupCoords, dropoffCoords);
+
       const bounds = new mapboxgl.LngLatBounds();
       geometry.coordinates.forEach((coord) => bounds.extend(coord));
       const routeBearing = computeBearing(pickupCoords, dropoffCoords);
+      const isMobile = window.innerWidth <= 768;
+
+      // Adaptive pitch & padding so both 500m and 10km+ routes frame cleanly on every screen
+      const targetPitch = kmForCamera > 5 ? 24 : kmForCamera > 1.8 ? 42 : 56;
+      const targetBearing = kmForCamera > 5 ? 0 : routeBearing * 0.22;
+      const targetPadding = isMobile
+        ? { top: 48, bottom: 36, left: 32, right: 46 }
+        : { top: 62, bottom: 54, left: 56, right: 68 };
+
       mapInstance.fitBounds(bounds, {
-        padding: { top: 58, bottom: 58, left: 58, right: 64 },
-        maxZoom: 17.8,
-        pitch: 56,
-        bearing: routeBearing * 0.25,
+        padding: targetPadding,
+        maxZoom: kmForCamera < 0.8 ? 17.6 : 16.8,
+        pitch: targetPitch,
+        bearing: targetBearing,
         duration: 1350,
         essential: true
       });
@@ -457,9 +505,11 @@ async function updateMarkersAndRoute() {
     const fare = calculateBikeFare(km);
     const fareFormatted = formatBRL(fare);
     const kmFormatted = `${km.toFixed(1).replace('.', ',')} km`;
+    const timeFormatted = formatDuration(mins);
+    const tierLabel = getRouteTierLabel(km);
 
     if (etaBadge) {
-      etaBadge.textContent = `${mins} min · ${kmFormatted} · ${fareFormatted}`;
+      etaBadge.textContent = `${timeFormatted} · ${kmFormatted} · ${fareFormatted}`;
       etaBadge.hidden = false;
     }
 
@@ -470,12 +520,12 @@ async function updateMarkersAndRoute() {
 
     if (priceBar && priceValue && priceMeta && priceNote) {
       priceValue.textContent = fareFormatted;
-      priceMeta.textContent = `${kmFormatted} · ~${mins} min`;
+      priceMeta.textContent = `${tierLabel} · ${kmFormatted} · ~${timeFormatted}`;
       if (km > BIKE_PRICING.maxBikeKm) {
-        priceNote.textContent = `Distância acima do raio local padrão de ${BIKE_PRICING.maxBikeKm} km para bike.`;
+        priceNote.textContent = `Acima de ${BIKE_PRICING.maxBikeKm} km: trajeto longo para bike, confirme com o ciclista.`;
         priceNote.classList.add('is-warning');
       } else {
-        priceNote.textContent = 'Pago direto ao ciclista · sem taxas';
+        priceNote.textContent = '100% pago direto ao ciclista · sem taxas';
         priceNote.classList.remove('is-warning');
       }
       priceBar.hidden = false;
@@ -601,8 +651,10 @@ function startRouteArrowAnimation(coords) {
   activeRouteMetrics = buildRouteMetrics(coords);
   if (!activeRouteMetrics.total || !activeRouteMetrics.segments.length) return;
 
-  const arrowCount = Math.max(7, Math.min(14, Math.round(activeRouteMetrics.total * 12)));
-  const cycleMs = 3000;
+  // Adaptive arrow spacing & speed so long routes stay smooth and never look crowded
+  const dist = activeRouteMetrics.total;
+  const arrowCount = dist > 6 ? 10 : Math.max(6, Math.min(12, Math.round(dist * 7)));
+  const cycleMs = Math.min(7200, Math.max(2600, Math.round(dist * 1700)));
   let startTime = null;
 
   const tick = (now) => {

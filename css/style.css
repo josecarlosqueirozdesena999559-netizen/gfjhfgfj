@@ -542,6 +542,7 @@ ul {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  flex-wrap: wrap;
   animation: authFadeIn 0.2s ease;
 }
 
