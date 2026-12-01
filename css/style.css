@@ -531,6 +531,63 @@ ul {
   pointer-events: none;
 }
 
+/* Real-time Bike Delivery Price Bar */
+.route-price-bar {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface);
+  border: 1px solid rgba(168, 242, 42, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  animation: authFadeIn 0.2s ease;
+}
+
+.route-price-info {
+  min-width: 0;
+}
+
+.route-price-label {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.route-price-note {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.route-price-note.is-warning {
+  color: #FFB84D;
+}
+
+.route-price-right {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.route-price-value {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.1875rem;
+  font-weight: 800;
+  color: var(--accent);
+  line-height: 1.1;
+}
+
+.route-price-meta {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
 /* Submit CTA */
 .btn-submit-route {
   margin-top: 14px;

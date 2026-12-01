@@ -4,6 +4,25 @@
 
 const MAPBOX_TOKEN = (window.GIRO_CONFIG && window.GIRO_CONFIG.mapboxToken) || '';
 
+// Tabela de preço GIRO para entregas locais de bicicleta (100% direto ao ciclista, sem taxas)
+const BIKE_PRICING = {
+  baseFare: 5.0,     // Tarifa mínima (cobre até 1 km)
+  includedKm: 1.0,   // Franquia inicial inclusa na tarifa mínima
+  perExtraKm: 2.5,   // Valor por km adicional acima de 1 km
+  maxBikeKm: 8.0     // Raio recomendado para entrega local por bicicleta
+};
+
+function calculateBikeFare(distanceKm) {
+  const extraKm = Math.max(0, distanceKm - BIKE_PRICING.includedKm);
+  const raw = BIKE_PRICING.baseFare + extraKm * BIKE_PRICING.perExtraKm;
+  // Round to nearest R$ 0,50 for clean Pix/cash payment
+  return Math.round(raw * 2) / 2;
+}
+
+function formatBRL(value) {
+  return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
 // Fallback cities when geolocation is denied or when user clicks "Alterar região"
 const REGIONS = [
   {
@@ -433,11 +452,33 @@ async function updateMarkersAndRoute() {
       });
     }
 
+    const km = realRoute ? realRoute.distanceKm : estimateDistanceKm(pickupCoords, dropoffCoords);
+    const mins = realRoute ? realRoute.durationMin : Math.max(4, Math.round(km * 4.2));
+    const fare = calculateBikeFare(km);
+    const fareFormatted = formatBRL(fare);
+    const kmFormatted = `${km.toFixed(1).replace('.', ',')} km`;
+
     if (etaBadge) {
-      const km = realRoute ? realRoute.distanceKm : estimateDistanceKm(pickupCoords, dropoffCoords);
-      const mins = realRoute ? realRoute.durationMin : Math.max(4, Math.round(km * 4.2));
-      etaBadge.textContent = `${mins} min · ${km.toFixed(1).replace('.', ',')} km`;
+      etaBadge.textContent = `${mins} min · ${kmFormatted} · ${fareFormatted}`;
       etaBadge.hidden = false;
+    }
+
+    const priceBar = document.getElementById('routePriceBar');
+    const priceValue = document.getElementById('routePriceValue');
+    const priceMeta = document.getElementById('routePriceMeta');
+    const priceNote = document.getElementById('routePriceNote');
+
+    if (priceBar && priceValue && priceMeta && priceNote) {
+      priceValue.textContent = fareFormatted;
+      priceMeta.textContent = `${kmFormatted} · ~${mins} min`;
+      if (km > BIKE_PRICING.maxBikeKm) {
+        priceNote.textContent = `Distância acima do raio local padrão de ${BIKE_PRICING.maxBikeKm} km para bike.`;
+        priceNote.classList.add('is-warning');
+      } else {
+        priceNote.textContent = 'Pago direto ao ciclista · sem taxas';
+        priceNote.classList.remove('is-warning');
+      }
+      priceBar.hidden = false;
     }
   } else {
     stopRouteArrowAnimation();
@@ -449,6 +490,10 @@ async function updateMarkersAndRoute() {
     }
     if (etaBadge) {
       etaBadge.hidden = true;
+    }
+    const priceBar = document.getElementById('routePriceBar');
+    if (priceBar) {
+      priceBar.hidden = true;
     }
   }
 }
