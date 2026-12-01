@@ -1550,7 +1550,7 @@ function initAuthFlow() {
         const record = {
           id: `reg-store-${Date.now()}`,
           role: 'store',
-          status: 'em_analise',
+          status: 'ativo',
           storeName: document.getElementById('storeNameInput')?.value.trim() || 'Sua loja',
           ownerName: document.getElementById('storeOwnerInput')?.value.trim() || 'Responsável',
           cpf: document.getElementById('storeCpfInput')?.value.trim() || '',
@@ -1561,9 +1561,15 @@ function initAuthFlow() {
           createdAt: Date.now()
         };
         appendRegistrationToAdmin(record);
-        savePendingAnalysis(record);
-        populateAnalysisScreen(record);
-        showStep('analysis-pending');
+
+        const doneTitle = document.getElementById('authDoneTitle');
+        const doneDesc = document.getElementById('authDoneDesc');
+        if (doneTitle) doneTitle.textContent = `${record.storeName} cadastrada!`;
+        if (doneDesc) {
+          doneDesc.textContent =
+            'Lojas e comércios não passam por fila de análise. Baixe o aplicativo GIRO para receber pedidos dos clientes e solicitar ciclistas.';
+        }
+        showStep('auth-done');
         return;
       }
 

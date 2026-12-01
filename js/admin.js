@@ -17,17 +17,21 @@ function getAdminCredentials() {
 }
 
 const SECTION_META = {
+  dashboard: {
+    title: 'Dashboard',
+    sub: 'Visão geral da operação GIRO, ciclistas em análise e entregas.'
+  },
   cadastros: {
     title: 'Cadastros',
-    sub: 'Cada solicitante possui sua pasta com dados, fotos da câmera e decisão de análise.'
+    sub: 'Pastas individuais de ciclistas (bike) para análise de fotos e validação de CPF.'
   },
   usuarios: {
     title: 'Usuários',
-    sub: 'Comércios cadastrados e clientes da plataforma GIRO.'
+    sub: 'Lojas, comércios locais e clientes ativos na plataforma GIRO (sem fila de análise).'
   },
   motoristas: {
     title: 'Motoristas',
-    sub: 'Ciclistas entregadores, status de liberação e CPFs retidos.'
+    sub: 'Ciclistas entregadores, status de verificação e CPFs retidos.'
   },
   entregas: {
     title: 'Entregas',
@@ -85,7 +89,7 @@ const SAMPLE_DELIVERIES = [
   }
 ];
 
-let activeSection = 'cadastros';
+let activeSection = 'dashboard';
 let cadFilter = 'todos';
 let userFilter = 'todos';
 let driverFilter = 'todos';
@@ -190,7 +194,7 @@ function ensureSeedRegistrations() {
       cpf: '529.104.773-40',
       address: 'Rua São Vicente 298, Pereiro - Ceará',
       contact: '(88) 99610-3321',
-      status: 'em_analise',
+      status: 'ativo',
       createdAt: now - 1000 * 60 * 90,
       photos: [
         { label: 'Foto da fachada da loja (câmera)', src: 'assets/images/store-padaria.jpg' }
@@ -289,6 +293,9 @@ function escapeHtml(str) {
 }
 
 function statusPillHtml(status, blockedUntil) {
+  if (status === 'ativo') {
+    return '<span class="status-pill is-approved">Ativo</span>';
+  }
   if (status === 'aprovado') {
     return '<span class="status-pill is-approved">Aprovado</span>';
   }
@@ -346,6 +353,12 @@ function switchSection(sectionKey) {
     document.getElementById('topbarSub').textContent = meta.sub;
   }
 
+  // Hide search bar on Dashboard, show on list views
+  const searchWrap = document.getElementById('topbarSearchWrap');
+  if (searchWrap) {
+    searchWrap.hidden = sectionKey === 'dashboard';
+  }
+
   renderAll();
 }
 
@@ -392,6 +405,7 @@ function initFiltersAndSearch() {
    ========================================================================== */
 function renderAll() {
   updatePendingBadge();
+  renderDashboard();
   renderCadastros();
   renderUsers();
   renderDrivers();
@@ -400,13 +414,101 @@ function renderAll() {
 }
 
 function updatePendingBadge() {
-  const regs = loadRegistrations();
-  const pendingCount = regs.filter((r) => r.status === 'em_analise').length;
+  // Only cyclists (bike) require analysis
+  const bikeRegs = loadRegistrations().filter((r) => r.role === 'bike');
+  const pendingCount = bikeRegs.filter((r) => r.status === 'em_analise').length;
   const badge = document.getElementById('pendingBadge');
   if (badge) {
     badge.textContent = String(pendingCount);
     badge.classList.toggle('is-zero', pendingCount === 0);
   }
+}
+
+function renderDashboard() {
+  const regs = loadRegistrations();
+  const bikes = regs.filter((r) => r.role === 'bike');
+  const stores = regs.filter((r) => r.role === 'store');
+  const pendingBikes = bikes.filter((r) => r.status === 'em_analise');
+  const approvedBikes = bikes.filter((r) => r.status === 'aprovado').length;
+  const rejectedBikes = bikes.filter((r) => r.status === 'reprovado').length;
+  const totalUsers = stores.length + SAMPLE_CLIENTS.length;
+
+  const kpiEl = document.getElementById('dashboardKpis');
+  if (kpiEl) {
+    kpiEl.innerHTML = `
+      <div class="kpi-box">
+        <span class="kpi-label">Ciclistas em análise</span>
+        <strong class="kpi-val">${pendingBikes.length}</strong>
+      </div>
+      <div class="kpi-box">
+        <span class="kpi-label">Ciclistas aprovados</span>
+        <strong class="kpi-val is-accent">${approvedBikes}</strong>
+      </div>
+      <div class="kpi-box">
+        <span class="kpi-label">Usuários e lojas ativos</span>
+        <strong class="kpi-val">${totalUsers}</strong>
+      </div>
+      <div class="kpi-box">
+        <span class="kpi-label">CPFs retidos (90 dias)</span>
+        <strong class="kpi-val is-danger">${rejectedBikes}</strong>
+      </div>
+    `;
+  }
+
+  const pendingList = document.getElementById('dashPendingBikes');
+  if (pendingList) {
+    if (!pendingBikes.length) {
+      pendingList.innerHTML = '<div class="empty-state">Nenhum ciclista aguardando análise no momento.</div>';
+    } else {
+      pendingList.innerHTML = pendingBikes
+        .slice(0, 4)
+        .map(
+          (b) => `
+            <div class="dash-row">
+              <div class="dash-row-left">
+                <strong>${escapeHtml(b.name)}</strong>
+                <span>CPF ${escapeHtml(b.cpf || '—')} · ${b.age ? `${b.age} anos` : ''}</span>
+              </div>
+              <button type="button" class="btn-open-folder-sm" data-dash-folder="${escapeHtml(b.id)}">
+                Abrir pasta
+              </button>
+            </div>
+          `
+        )
+        .join('');
+
+      pendingList.querySelectorAll('[data-dash-folder]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-dash-folder');
+          switchSection('cadastros');
+          openedFolderId = id;
+          renderCadastros();
+          if (window.lucide) window.lucide.createIcons();
+        });
+      });
+    }
+  }
+
+  const deliveriesList = document.getElementById('dashRecentDeliveries');
+  if (deliveriesList) {
+    deliveriesList.innerHTML = SAMPLE_DELIVERIES.map(
+      (d) => `
+        <div class="dash-row">
+          <div class="dash-row-left">
+            <strong>${escapeHtml(d.store)} · ${escapeHtml(d.value)}</strong>
+            <span>${escapeHtml(d.destination)} · ${escapeHtml(d.driver)}</span>
+          </div>
+          <span class="status-pill ${d.status === 'entregue' ? 'is-approved' : 'is-pending'}">
+            ${d.status === 'entregue' ? 'Entregue' : d.status === 'em_rota' ? 'Em rota' : 'Aguardando'}
+          </span>
+        </div>
+      `
+    ).join('');
+  }
+
+  document.querySelectorAll('[data-jump-section]').forEach((btn) => {
+    btn.onclick = () => switchSection(btn.getAttribute('data-jump-section'));
+  });
 }
 
 function matchesSearch(fields) {
@@ -415,36 +517,11 @@ function matchesSearch(fields) {
 }
 
 function renderCadastros() {
-  const regs = loadRegistrations();
-  const kpiBox = document.getElementById('cadastrosKpis');
+  // Only cyclists (bike) appear as review folders — stores and clients have no analysis
+  const regs = loadRegistrations().filter((r) => r.role === 'bike');
   const filterRow = document.getElementById('cadastrosFilterRow');
   const grid = document.getElementById('foldersGrid');
   const dossier = document.getElementById('folderDossier');
-
-  const pending = regs.filter((r) => r.status === 'em_analise').length;
-  const approved = regs.filter((r) => r.status === 'aprovado').length;
-  const rejected = regs.filter((r) => r.status === 'reprovado').length;
-
-  if (kpiBox) {
-    kpiBox.innerHTML = `
-      <div class="kpi-box">
-        <span class="kpi-label">Total de pastas</span>
-        <strong class="kpi-val">${regs.length}</strong>
-      </div>
-      <div class="kpi-box">
-        <span class="kpi-label">Em análise</span>
-        <strong class="kpi-val">${pending}</strong>
-      </div>
-      <div class="kpi-box">
-        <span class="kpi-label">Aprovados</span>
-        <strong class="kpi-val is-accent">${approved}</strong>
-      </div>
-      <div class="kpi-box">
-        <span class="kpi-label">CPFs retidos (90 dias)</span>
-        <strong class="kpi-val is-danger">${rejected}</strong>
-      </div>
-    `;
-  }
 
   if (openedFolderId) {
     const rec = regs.find((r) => r.id === openedFolderId);
@@ -742,8 +819,7 @@ function renderUsers() {
       role: 'loja',
       cpf: r.cpf,
       contact: r.address || r.contact || '—',
-      status: r.status,
-      blockedUntil: r.blockedUntil
+      status: 'ativo'
     }));
 
   const clients = SAMPLE_CLIENTS.map((c) => ({
@@ -752,7 +828,7 @@ function renderUsers() {
     role: 'cliente',
     cpf: c.cpf,
     contact: c.contact,
-    status: c.status
+    status: 'ativo'
   }));
 
   const rows = [...stores, ...clients].filter((u) => {

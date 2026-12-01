@@ -79,7 +79,12 @@
       </div>
 
       <nav class="sidebar-nav">
-        <button type="button" class="side-link is-active" data-section="cadastros">
+        <button type="button" class="side-link is-active" data-section="dashboard">
+          <i data-lucide="layout-dashboard"></i>
+          <span>Dashboard</span>
+        </button>
+
+        <button type="button" class="side-link" data-section="cadastros">
           <i data-lucide="folder-open"></i>
           <span>Cadastros</span>
           <span class="side-badge" id="pendingBadge">0</span>
@@ -123,12 +128,12 @@
             <i data-lucide="menu"></i>
           </button>
           <div>
-            <h1 class="topbar-title" id="topbarTitle">Cadastros</h1>
-            <p class="topbar-sub" id="topbarSub">Pastas individuais para análise, fotos e validação de CPF.</p>
+            <h1 class="topbar-title" id="topbarTitle">Dashboard</h1>
+            <p class="topbar-sub" id="topbarSub">Visão geral da operação GIRO, ciclistas em análise e entregas.</p>
           </div>
         </div>
 
-        <div class="topbar-right">
+        <div class="topbar-right" id="topbarSearchWrap" hidden>
           <div class="search-box">
             <i data-lucide="search"></i>
             <input type="search" id="adminSearchInput" placeholder="Buscar nome, loja ou CPF..." autocomplete="off">
@@ -137,11 +142,41 @@
       </header>
 
       <div class="admin-content">
-        <!-- ================= SECTION 1: CADASTROS (PASTAS) ================= -->
-        <section class="admin-section is-active" id="sec-cadastros">
-          <!-- Summary KPIs -->
-          <div class="kpi-strip" id="cadastrosKpis"></div>
+        <!-- ================= SECTION 0: DASHBOARD ================= -->
+        <section class="admin-section is-active" id="sec-dashboard">
+          <div class="kpi-strip" id="dashboardKpis"></div>
 
+          <div class="dash-grid">
+            <div class="dash-panel">
+              <div class="dash-panel-head">
+                <div>
+                  <h2 class="block-title">Ciclistas aguardando análise</h2>
+                  <p class="block-sub">Apenas cadastros de bicicleta passam por verificação.</p>
+                </div>
+                <button type="button" class="btn-open-folder-sm" data-jump-section="cadastros">
+                  Ver todas as pastas
+                </button>
+              </div>
+              <div class="dash-list" id="dashPendingBikes"></div>
+            </div>
+
+            <div class="dash-panel">
+              <div class="dash-panel-head">
+                <div>
+                  <h2 class="block-title">Últimas entregas</h2>
+                  <p class="block-sub">Pedidos solicitados por comércios locais.</p>
+                </div>
+                <button type="button" class="btn-open-folder-sm" data-jump-section="entregas">
+                  Ver entregas
+                </button>
+              </div>
+              <div class="dash-list" id="dashRecentDeliveries"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= SECTION 1: CADASTROS (PASTAS DE CICLISTAS) ================= -->
+        <section class="admin-section" id="sec-cadastros">
           <!-- Filter Tabs -->
           <div class="filter-row" id="cadastrosFilterRow">
             <button type="button" class="filter-pill is-active" data-cad-filter="todos">Todos</button>
