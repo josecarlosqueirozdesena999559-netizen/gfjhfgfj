@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="88" height="88" viewBox="0 0 88 88" fill="none">
+  <ellipse cx="44" cy="73" rx="30" ry="5.5" fill="#080A08" fill-opacity="0.55"/>
+  <!-- Store Building -->
+  <rect x="20" y="36" width="48" height="34" rx="4" fill="#2A302A"/>
+  <!-- Awning -->
+  <path d="M16 26C16 23.7909 17.7909 22 20 22H68C70.2091 22 72 23.7909 72 26L75 37H13L16 26Z" fill="#A8F22A"/>
+  <path d="M29 22L28 37H40L40 22H29Z" fill="#FFFFFF"/>
+  <path d="M51 22L52 37H62L60 22H51Z" fill="#FFFFFF"/>
+  <!-- Door -->
+  <rect x="28" y="47" width="14" height="23" rx="2" fill="#151815"/>
+  <circle cx="38.5" cy="58.5" r="1.5" fill="#A8F22A"/>
+  <!-- Window -->
+  <rect x="47" y="47" width="15" height="13" rx="2" fill="#FFFFFF" fill-opacity="0.9"/>
+  <path d="M50 56L54 51L59 56" stroke="#A8F22A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

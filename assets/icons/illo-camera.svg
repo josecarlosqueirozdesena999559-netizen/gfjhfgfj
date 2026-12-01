@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="76" height="76" viewBox="0 0 76 76" fill="none">
+  <ellipse cx="38" cy="63" rx="24" ry="5" fill="#080A08" fill-opacity="0.5"/>
+  <!-- Top Viewfinder -->
+  <path d="M27 23L30.5 17H45.5L49 23H27Z" fill="#363E36"/>
+  <!-- Camera Body -->
+  <rect x="14" y="22" width="48" height="36" rx="8" fill="#2A302A"/>
+  <!-- Shutter Button -->
+  <rect x="49" y="18" width="8" height="4" rx="2" fill="#A8F22A"/>
+  <!-- Lens Outer Ring -->
+  <circle cx="38" cy="40" r="12" fill="#FFFFFF"/>
+  <!-- Lens Inner -->
+  <circle cx="38" cy="40" r="8" fill="#151815"/>
+  <circle cx="38" cy="40" r="4" fill="#A8F22A"/>
+  <!-- Flash Dot -->
+  <circle cx="22" cy="29" r="2.5" fill="#A8F22A"/>
+</svg>

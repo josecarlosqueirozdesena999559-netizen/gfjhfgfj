@@ -1,0 +1,9 @@
+js/config.js
+node_modules/
+dist/
+src/
+package.json
+package-lock.json
+vite.config.js
+.DS_Store
+Thumbs.db

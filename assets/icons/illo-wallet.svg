@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="76" height="76" viewBox="0 0 76 76" fill="none">
+  <ellipse cx="38" cy="63" rx="24" ry="5" fill="#080A08" fill-opacity="0.5"/>
+  <!-- Green Bills Peeking -->
+  <rect x="20" y="16" width="32" height="18" rx="4" transform="rotate(-6 20 16)" fill="#A8F22A"/>
+  <rect x="25" y="19" width="30" height="16" rx="3" fill="#82C614"/>
+  <!-- Wallet Body -->
+  <rect x="14" y="25" width="46" height="34" rx="8" fill="#2A302A"/>
+  <path d="M14 33C14 28.5817 17.5817 25 22 25H52C56.4183 25 60 28.5817 60 33V35H14V33Z" fill="#353D35"/>
+  <!-- Wallet Clasp -->
+  <rect x="44" y="37" width="19" height="12" rx="6" fill="#FFFFFF"/>
+  <circle cx="50" cy="43" r="2.8" fill="#080A08"/>
+  <!-- Coin -->
+  <circle cx="58" cy="54" r="8" fill="#A8F22A"/>
+  <circle cx="58" cy="54" r="4.5" stroke="#080A08" stroke-width="1.6"/>
+</svg>

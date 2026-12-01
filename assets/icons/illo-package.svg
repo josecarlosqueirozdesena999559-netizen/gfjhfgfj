@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="88" height="88" viewBox="0 0 88 88" fill="none">
+  <ellipse cx="44" cy="72" rx="26" ry="6" fill="#080A08" fill-opacity="0.55"/>
+  <!-- Left Face -->
+  <path d="M18 33L44 46V70L18 57V33Z" fill="#232923"/>
+  <!-- Right Face -->
+  <path d="M70 33L44 46V70L70 57V33Z" fill="#1A1F1A"/>
+  <!-- Top Face -->
+  <path d="M44 20L70 33L44 46L18 33L44 20Z" fill="#323932"/>
+  <!-- Green Tape Top -->
+  <path d="M31 26.5L57 39.5L49 43.5L23 30.5L31 26.5Z" fill="#A8F22A"/>
+  <!-- Green Tape Front Flap -->
+  <path d="M49 43.5L57 39.5V52.5L49 56.5V43.5Z" fill="#82C614"/>
+  <!-- White Shipping Label -->
+  <path d="M23 44L35 50V57L23 51V44Z" fill="#FFFFFF" fill-opacity="0.9"/>
+  <path d="M25.5 47.5L32.5 51" stroke="#151815" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M25.5 50.5L30.5 53" stroke="#151815" stroke-width="1.6" stroke-linecap="round"/>
+</svg>

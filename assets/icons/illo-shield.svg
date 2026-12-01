@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="76" height="76" viewBox="0 0 76 76" fill="none">
+  <ellipse cx="38" cy="64" rx="18" ry="4.5" fill="#080A08" fill-opacity="0.5"/>
+  <!-- Shield Base -->
+  <path d="M38 12L58 20V36C58 49.5 49.2 58.8 38 63C26.8 58.8 18 49.5 18 36V20L38 12Z" fill="#FFFFFF"/>
+  <!-- Right Shadow Half -->
+  <path d="M38 12L58 20V36C58 49.5 49.2 58.8 38 63V12Z" fill="#E4E8E2"/>
+  <!-- Inner Shield Accent -->
+  <path d="M38 18L52 23.6V35.5C52 45.2 45.8 52.2 38 55.6C30.2 52.2 24 45.2 24 35.5V23.6L38 18Z" fill="#151815"/>
+  <!-- Checkmark -->
+  <path d="M31.5 36.5L36 41L45 31.5" stroke="#A8F22A" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

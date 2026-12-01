@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="88" height="88" viewBox="0 0 88 88" fill="none">
+  <ellipse cx="44" cy="71" rx="32" ry="5" fill="#080A08" fill-opacity="0.55"/>
+  <!-- Back Wheel -->
+  <circle cx="25" cy="56" r="13" stroke="#FFFFFF" stroke-width="3.5"/>
+  <circle cx="25" cy="56" r="3.5" fill="#A8F22A"/>
+  <!-- Front Wheel -->
+  <circle cx="63" cy="56" r="13" stroke="#FFFFFF" stroke-width="3.5"/>
+  <circle cx="63" cy="56" r="3.5" fill="#A8F22A"/>
+  <!-- Frame -->
+  <path d="M25 56L39 36H55L63 56" stroke="#A8F22A" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M39 36L45 56H25" stroke="#A8F22A" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M55 36L52 27H59" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Saddle -->
+  <path d="M34 31H43" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M39 36V31" stroke="#A8F22A" stroke-width="3" stroke-linecap="round"/>
+  <!-- Delivery Bag on Rack -->
+  <rect x="16" y="29" width="16" height="14" rx="3" fill="#A8F22A"/>
+  <path d="M19 34H29" stroke="#080A08" stroke-width="2" stroke-linecap="round"/>
+</svg>

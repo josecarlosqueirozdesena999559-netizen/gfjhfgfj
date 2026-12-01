@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="88" height="88" viewBox="0 0 88 88" fill="none">
+  <ellipse cx="44" cy="73" rx="28" ry="6" fill="#080A08" fill-opacity="0.55"/>
+  <!-- Bag Handle Back -->
+  <path d="M36 27V22C36 17.5817 39.5817 14 44 14H48C52.4183 14 56 17.5817 56 22V27" stroke="#92968F" stroke-width="3.2" stroke-linecap="round"/>
+  <!-- Bag Body -->
+  <rect x="28" y="25" width="36" height="44" rx="6" fill="#2A302A"/>
+  <path d="M56 25H60C62.2091 25 64 26.7909 64 29V63C64 66.3137 61.3137 69 58 69H56V25Z" fill="#1F241F"/>
+  <!-- Bag Handle Front -->
+  <path d="M34 30V24C34 19.5817 37.5817 16 42 16H46C50.4183 16 54 19.5817 54 24V30" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/>
+  <!-- Green Accent Tag -->
+  <rect x="38" y="40" width="16" height="10" rx="3" fill="#A8F22A"/>
+  <!-- Small Side Box -->
+  <rect x="16" y="48" width="22" height="22" rx="4" fill="#FFFFFF"/>
+  <rect x="24" y="48" width="6" height="10" fill="#A8F22A"/>
+</svg>

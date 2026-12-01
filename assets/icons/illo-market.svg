@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="88" height="88" viewBox="0 0 88 88" fill="none">
+  <ellipse cx="44" cy="73" rx="28" ry="6" fill="#080A08" fill-opacity="0.55"/>
+  <!-- Items peeking out -->
+  <rect x="27" y="22" width="14" height="22" rx="3" fill="#FFFFFF"/>
+  <rect x="44" y="18" width="16" height="26" rx="4" fill="#A8F22A"/>
+  <circle cx="34" cy="31" r="3" fill="#151815"/>
+  <!-- Market Basket -->
+  <path d="M18 38H70L65 68C64.6 70.3 62.6 72 60.2 72H27.8C25.4 72 23.4 70.3 23 68L18 38Z" fill="#2A302A"/>
+  <!-- Basket Rim -->
+  <rect x="15" y="34" width="58" height="8" rx="4" fill="#3A423A"/>
+  <!-- Basket Slots -->
+  <rect x="29" y="48" width="4" height="16" rx="2" fill="#151815"/>
+  <rect x="42" y="48" width="4" height="16" rx="2" fill="#151815"/>
+  <rect x="55" y="48" width="4" height="16" rx="2" fill="#151815"/>
+  <!-- Green Check Badge -->
+  <circle cx="64" cy="62" r="10" fill="#A8F22A"/>
+  <path d="M60 62L63 65L68.5 59" stroke="#080A08" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

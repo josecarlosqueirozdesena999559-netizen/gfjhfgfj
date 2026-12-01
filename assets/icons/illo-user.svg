@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="76" height="76" viewBox="0 0 76 76" fill="none">
+  <ellipse cx="38" cy="64" rx="22" ry="5" fill="#080A08" fill-opacity="0.5"/>
+  <!-- Shoulders -->
+  <path d="M18 59C18 48.5 26.2 42 38 42C49.8 42 58 48.5 58 59C58 61.2 56.2 63 54 63H22C19.8 63 18 61.2 18 59Z" fill="#2A302A"/>
+  <!-- Accent Collar -->
+  <path d="M31 43.2L38 50L45 43.2" stroke="#A8F22A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Head -->
+  <circle cx="38" cy="25" r="12" fill="#FFFFFF"/>
+  <!-- Green Check Badge -->
+  <circle cx="53" cy="52" r="9.5" fill="#A8F22A"/>
+  <path d="M49 52L51.8 54.8L57.2 49.2" stroke="#080A08" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

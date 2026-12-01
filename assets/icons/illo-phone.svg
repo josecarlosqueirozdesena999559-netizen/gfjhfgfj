@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="76" height="76" viewBox="0 0 76 76" fill="none">
+  <ellipse cx="38" cy="65" rx="18" ry="4" fill="#080A08" fill-opacity="0.5"/>
+  <!-- Phone Body -->
+  <rect x="22" y="11" width="32" height="52" rx="7" fill="#2A302A" stroke="#3E463E" stroke-width="1.5"/>
+  <!-- Screen -->
+  <rect x="26" y="17" width="24" height="39" rx="3" fill="#FFFFFF"/>
+  <!-- UI Lines on Screen -->
+  <rect x="30" y="23" width="16" height="4" rx="2" fill="#151815"/>
+  <rect x="30" y="30" width="11" height="3" rx="1.5" fill="#92968F"/>
+  <rect x="30" y="37" width="16" height="8" rx="2" fill="#E8ECE6"/>
+  <!-- Green Check Badge -->
+  <circle cx="51" cy="51" r="11" fill="#A8F22A"/>
+  <path d="M46.5 51L49.5 54L55.5 47.5" stroke="#080A08" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

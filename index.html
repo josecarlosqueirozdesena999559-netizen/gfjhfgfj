@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="GIRO — Plataforma de entregas locais de bicicleta conectando ciclistas, mercados e moradores da sua cidade.">
+  <meta name="theme-color" content="#080A08">
+  <title>GIRO — Entregas locais de bicicleta</title>
+
+  <link rel="icon" type="image/png" href="assets/icons/favicon.png">
+
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Mapbox GL JS CSS -->
+  <link href="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css" rel="stylesheet">
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Header Minimalista (Apenas Logo + Trabalhe conosco + Entrar) -->
+  <header class="site-header" id="siteHeader">
+    <div class="container header-inner">
+      <a href="#inicio" class="brand" aria-label="GIRO — Página inicial">
+        <img src="assets/images/giro-logo.png" alt="GIRO" class="brand-logo" width="96" height="22">
+      </a>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn-pill-light" data-open-partner="ciclistas">
+          Trabalhe conosco
+        </button>
+        <button type="button" class="btn btn-pill-accent" data-open-auth="login">
+          Entrar
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Home View -->
+  <main id="inicio">
+    <!-- Hero + Mapa Real Interativo -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <!-- Left Column: Copy + Request Widget -->
+        <div class="hero-left">
+          <h1 class="hero-title">
+            Peça nas lojas<br>
+            do bairro.<br>
+            Deixe o giro<br>
+            com a gente.
+          </h1>
+
+          <p class="hero-subtitle">
+            Clientes pedem produtos nos comércios cadastrados. A loja recebe o pedido e aciona um ciclista do GIRO para entregar rápido.
+          </p>
+
+          <!-- Mode Switch -->
+          <div class="mode-bar">
+            <div class="mode-tabs" role="tablist" aria-label="Tipo de visualização">
+              <button type="button" class="mode-tab is-active" role="tab" aria-selected="true" data-mode="enviar">
+                <i data-lucide="store"></i>
+                <span>Sou comércio</span>
+              </button>
+              <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="buscar">
+                <i data-lucide="shopping-bag"></i>
+                <span>Sou cliente</span>
+              </button>
+            </div>
+            <button type="button" class="city-link" id="citySwitchBtn">
+              Alterar região
+            </button>
+          </div>
+
+          <!-- Address & Route Panel -->
+          <div class="route-box">
+            <div class="route-inputs-card">
+              <div class="route-line-indicator" aria-hidden="true">
+                <span class="route-ico route-ico-origin">
+                  <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="10" cy="10" r="6.5" stroke="#080A08" stroke-width="1.8"/>
+                    <circle cx="10" cy="10" r="2.8" fill="#A8F22A" stroke="#080A08" stroke-width="1.2"/>
+                  </svg>
+                </span>
+                <span class="dot-track"></span>
+                <span class="route-ico route-ico-dest">
+                  <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M10 18C10 18 15.5 13.1 15.5 8.5C15.5 5.46243 13.0376 3 10 3C6.96243 3 4.5 5.46243 4.5 8.5C4.5 13.1 10 18 10 18Z" fill="#080A08"/>
+                    <circle cx="10" cy="8.5" r="2.4" fill="#A8F22A"/>
+                  </svg>
+                </span>
+              </div>
+
+              <div class="route-fields">
+                <div class="route-field">
+                  <label for="pickupInput" class="sr-only">Endereço de retirada</label>
+                  <input
+                    type="text"
+                    id="pickupInput"
+                    class="route-input"
+                    value="Localizando seu endereço..."
+                    placeholder="Rua, número e bairro de retirada"
+                    autocomplete="off"
+                  >
+                </div>
+                <div class="route-divider"></div>
+                <div class="route-field">
+                  <label for="dropoffInput" class="sr-only">Endereço de entrega</label>
+                  <input
+                    type="text"
+                    id="dropoffInput"
+                    class="route-input"
+                    value=""
+                    placeholder="Rua, número e bairro de entrega"
+                    autocomplete="off"
+                  >
+                </div>
+              </div>
+            </div>
+
+            <!-- Real-time Address Autocomplete Dropdown -->
+            <ul class="address-suggestions" id="addressSuggestions" role="listbox" hidden></ul>
+
+            <div class="route-options-grid">
+              <div class="select-group">
+                <label for="itemTypeSelect" class="select-label">Item</label>
+                <div class="select-wrap">
+                  <select id="itemTypeSelect" class="dark-select">
+                    <option value="Documento, envelope ou chave">Documento, envelope ou chave</option>
+                    <option value="Sacola de loja (roupas ou acessórios)">Sacola de loja (roupas ou acessórios)</option>
+                    <option value="Farmácia, cosméticos ou ótica">Farmácia, cosméticos ou ótica</option>
+                    <option value="Padaria, restaurante ou lanche">Padaria, restaurante ou lanche</option>
+                    <option value="Compras leves de mercado ou conveniência">Compras leves de mercado ou conveniência</option>
+                    <option value="Papelaria, presente ou pequeno eletrônico">Papelaria, presente ou pequeno eletrônico</option>
+                    <option value="Outro volume leve (até 8 kg)">Outro volume leve (até 8 kg)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="select-group">
+                <label for="scheduleSelect" class="select-label">Horário</label>
+                <div class="select-wrap">
+                  <select id="scheduleSelect" class="dark-select">
+                    <option value="Agora">Agora</option>
+                    <option value="Em 30 minutos">Em 30 minutos</option>
+                    <option value="Agendar hoje">Agendar hoje</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <button type="button" class="btn-submit-route" id="requestDeliveryBtn">
+              <span id="routeCtaLabel">Solicitar entregador (lojas)</span>
+              <i data-lucide="arrow-right"></i>
+            </button>
+
+            <p class="route-footnote" id="routeSummaryText">
+              Apenas comércios cadastrados solicitam entregadores. Clientes pedem direto das lojas no app.
+            </p>
+          </div>
+        </div>
+
+        <!-- Right Column: Real Interactive Map (Leaflet) -->
+        <div class="hero-right">
+          <div class="real-map-card">
+            <div id="giroRealMap" class="real-map-canvas" aria-label="Mapa interativo de entregas GIRO"></div>
+
+            <!-- Custom Map Controls -->
+            <div class="map-controls" aria-label="Controles do mapa">
+              <button type="button" class="map-ctrl-btn" id="mapZoomIn" aria-label="Aumentar zoom">
+                <i data-lucide="plus"></i>
+              </button>
+              <button type="button" class="map-ctrl-btn" id="mapZoomOut" aria-label="Diminuir zoom">
+                <i data-lucide="minus"></i>
+              </button>
+              <button type="button" class="map-ctrl-btn" id="mapRecenter" aria-label="Centralizar rota">
+                <i data-lucide="crosshair"></i>
+              </button>
+            </div>
+
+            <!-- Subtle Route Status Bar -->
+            <div class="map-status-strip">
+              <span class="map-status-badge" id="mapRegionLabel">Detectando localização...</span>
+              <span class="map-status-eta" id="mapEtaBadge" hidden></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- O que você precisa enviar -->
+    <section class="categories-section">
+      <div class="container">
+        <div class="categories-divider"></div>
+        <h2 class="section-heading">O que os comércios locais entregam com o GIRO</h2>
+
+        <div class="category-grid">
+          <article class="category-card">
+            <div class="category-copy">
+              <h3>Documentos e pequenos pacotes</h3>
+              <p>Papelarias, escritórios e serviços locais enviam envelopes, chaves e itens compactos rapidamente.</p>
+            </div>
+            <img src="assets/icons/illo-package.svg" alt="Documentos e pequenos pacotes" class="category-illo" width="84" height="84">
+          </article>
+
+          <article class="category-card">
+            <div class="category-copy">
+              <h3>Pedidos de lojas e comércios</h3>
+              <p>O cliente escolhe na loja, farmácia, padaria ou restaurante cadastrado e o próprio comércio chama o ciclista.</p>
+            </div>
+            <img src="assets/icons/illo-commerce.svg" alt="Pedidos de lojas e comércios" class="category-illo" width="84" height="84">
+          </article>
+
+          <article class="category-card">
+            <div class="category-copy">
+              <h3>Compras leves do dia a dia</h3>
+              <p>Itens leves de mercados, conveniências e negócios do bairro entregues de bicicleta, sem cargas pesadas.</p>
+            </div>
+            <img src="assets/icons/illo-market.svg" alt="Compras leves do dia a dia" class="category-illo" width="84" height="84">
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Lojas Parceiras (Carrossel redondo animado) -->
+    <section class="partners-strip-section" aria-label="Lojas parceiras">
+      <div class="container">
+        <div class="partners-strip-head">
+          <div>
+            <h2 class="section-heading partners-heading">Lojas parceiras na cidade</h2>
+            <p class="partners-strip-sub">Comércios locais de diversos segmentos prontos para entregar rápido de bicicleta.</p>
+          </div>
+          <button type="button" class="partners-cta-link" data-open-partner="mercados">
+            <span>Cadastrar minha loja</span>
+            <i data-lucide="arrow-right"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="partners-marquee">
+        <div class="partners-track">
+          <!-- Set 1 -->
+          <div class="partner-circle-item">
+            <div class="partner-avatar-ring">
+              <img src="assets/images/store-padaria.jpg" alt="Padaria Artesanal" loading="lazy">
+            </div>
+            <strong class="partner-name">Padaria Central</strong>
+            <span class="partner-cat">Padaria</span>
+          </div>
+
+          <div class="partner-circle-item">
+            <div class="partner-avatar-ring">
+              <img src="https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=240&h=240&q=80" alt="Farmácia Bem Estar" loading="lazy">
+            </div>
+            <strong class="partner-name">Farmácia Vida</strong>
+            <span class="partner-cat">Farmácia</span>
+          </div>
+
+          <div class="partner-circle-item">
+            <div class="partner-avatar-ring">
+              <img src="https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=240&h=240&q=80" alt="Café da Praça" loading="lazy">
+            </div>
+            <strong class="partner-name">Café da Praça</strong>
+            <span class="partner-cat">Cafeteria</span>
+          </div>
+
+          <div class="partner-circle-item">
+            <div class="partner-avatar-ring">
+              <img src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=240&h=240&q=80" alt="Moda Urbana" loading="lazy">
+            </div>
+            <strong class="partner-name">Ateliê Urbano</strong>
+            <span class="partner-cat">Moda</span>
+          </div>
+
+          <div class="partner-circle-item">
+            <div class="partner-avatar-ring">
+              <img src="https://images.unsplash.com/photo-1487530811176-3780de880c2d?auto=format&fit=crop&w=240&h=240&q=80" alt="Floricultura Jardim" loading="lazy">
+            </div>
+            <strong class="partner-name">Flor do Bairro</strong>
+            <span class="partner-cat">Floricultura</span>
+          </div>
+
+          <div class="partner-circle-item">
+            <div class="partner-avatar-ring">
+              <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=240&h=240&q=80" alt="Empório Natural" loading="lazy">
+            </div>
+            <strong class="partner-name">Empório Verde</strong>
+            <span class="partner-cat">Conveniência</span>
+          </div>
+
+          <div class="partner-circle-item">
+            <div class="partner-avatar-ring">
+              <img src="https://images.unsplash.com/photo-1583337130417-3346a1be7dee?auto=format&fit=crop&w=240&h=240&q=80" alt="Pet Shop Amigo" loading="lazy">
+            </div>
+            <strong class="partner-name">Pet do Centro</strong>
+            <span class="partner-cat">Pet Shop</span>
+          </div>
+
+          <div class="partner-circle-item">
+            <div class="partner-avatar-ring">
+              <img src="https://images.unsplash.com/photo-1456735190827-d1262f71b8a3?auto=format&fit=crop&w=240&h=240&q=80" alt="Papelaria Criativa" loading="lazy">
+            </div>
+            <strong class="partner-name">Papelaria Nova</strong>
+            <span class="partner-cat">Papelaria</span>
+          </div>
+
+          <!-- Set 2 (Seamless loop duplicate) -->
+          <div class="partner-circle-item" aria-hidden="true">
+            <div class="partner-avatar-ring">
+              <img src="assets/images/store-padaria.jpg" alt="" loading="lazy">
+            </div>
+            <strong class="partner-name">Padaria Central</strong>
+            <span class="partner-cat">Padaria</span>
+          </div>
+
+          <div class="partner-circle-item" aria-hidden="true">
+            <div class="partner-avatar-ring">
+              <img src="https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=240&h=240&q=80" alt="" loading="lazy">
+            </div>
+            <strong class="partner-name">Farmácia Vida</strong>
+            <span class="partner-cat">Farmácia</span>
+          </div>
+
+          <div class="partner-circle-item" aria-hidden="true">
+            <div class="partner-avatar-ring">
+              <img src="https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=240&h=240&q=80" alt="" loading="lazy">
+            </div>
+            <strong class="partner-name">Café da Praça</strong>
+            <span class="partner-cat">Cafeteria</span>
+          </div>
+
+          <div class="partner-circle-item" aria-hidden="true">
+            <div class="partner-avatar-ring">
+              <img src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=240&h=240&q=80" alt="" loading="lazy">
+            </div>
+            <strong class="partner-name">Ateliê Urbano</strong>
+            <span class="partner-cat">Moda</span>
+          </div>
+
+          <div class="partner-circle-item" aria-hidden="true">
+            <div class="partner-avatar-ring">
+              <img src="https://images.unsplash.com/photo-1487530811176-3780de880c2d?auto=format&fit=crop&w=240&h=240&q=80" alt="" loading="lazy">
+            </div>
+            <strong class="partner-name">Flor do Bairro</strong>
+            <span class="partner-cat">Floricultura</span>
+          </div>
+
+          <div class="partner-circle-item" aria-hidden="true">
+            <div class="partner-avatar-ring">
+              <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=240&h=240&q=80" alt="" loading="lazy">
+            </div>
+            <strong class="partner-name">Empório Verde</strong>
+            <span class="partner-cat">Conveniência</span>
+          </div>
+
+          <div class="partner-circle-item" aria-hidden="true">
+            <div class="partner-avatar-ring">
+              <img src="https://images.unsplash.com/photo-1583337130417-3346a1be7dee?auto=format&fit=crop&w=240&h=240&q=80" alt="" loading="lazy">
+            </div>
+            <strong class="partner-name">Pet do Centro</strong>
+            <span class="partner-cat">Pet Shop</span>
+          </div>
+
+          <div class="partner-circle-item" aria-hidden="true">
+            <div class="partner-avatar-ring">
+              <img src="https://images.unsplash.com/photo-1456735190827-d1262f71b8a3?auto=format&fit=crop&w=240&h=240&q=80" alt="" loading="lazy">
+            </div>
+            <strong class="partner-name">Papelaria Nova</strong>
+            <span class="partner-cat">Papelaria</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Minimalist Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-left">
+        <img src="assets/images/giro-logo.png" alt="GIRO" class="footer-logo" width="76" height="18">
+        <span class="footer-sep" aria-hidden="true">·</span>
+        <span class="footer-copy">&copy; <span id="currentYear">2026</span> GIRO</span>
+      </div>
+
+      <div class="footer-legal">
+        <button type="button" class="footer-link-btn" data-open-modal="termos">Termos de uso</button>
+        <span class="footer-sep" aria-hidden="true">·</span>
+        <button type="button" class="footer-link-btn" data-open-modal="privacidade">Política de privacidade</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ========================================================================
+       VISÃO DEDICADA: TRABALHE CONOSCO (Ciclistas, Donos de Mercados e Como Funciona)
+       ======================================================================== -->
+  <div class="partner-view" id="partnerView" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="partnerMainHeading">
+    <header class="partner-header">
+      <div class="container partner-header-inner">
+        <button type="button" class="brand" id="partnerLogoBack" aria-label="Voltar para o início">
+          <img src="assets/images/giro-logo.png" alt="GIRO" class="brand-logo" width="96" height="22">
+        </button>
+
+        <div class="partner-header-actions">
+          <button type="button" class="btn btn-pill-accent" data-open-auth="register">
+            Cadastre-se
+          </button>
+          <button type="button" class="btn-icon-close" id="closePartnerView" aria-label="Fechar Trabalhe conosco">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="partner-scroll">
+      <div class="container partner-body">
+        <!-- Audience Switch Tabs -->
+        <div class="partner-tabs-wrap">
+          <div class="partner-tabs" role="tablist" aria-label="Seções de Trabalhe conosco">
+            <button type="button" class="partner-tab is-active" role="tab" aria-selected="true" data-partner-tab="ciclistas">
+              Para ciclistas
+            </button>
+            <button type="button" class="partner-tab" role="tab" aria-selected="false" data-partner-tab="mercados">
+              Para comércios e negócios
+            </button>
+            <button type="button" class="partner-tab" role="tab" aria-selected="false" data-partner-tab="como-funciona">
+              Como funciona
+            </button>
+          </div>
+        </div>
+
+        <!-- TAB 1: PARA CICLISTAS -->
+        <section class="partner-panel is-active" id="panel-ciclistas" data-partner-panel="ciclistas">
+          <div class="partner-section-head">
+            <h2 class="partner-heading" id="partnerMainHeading">Por que entregar com o GIRO</h2>
+            <p class="partner-sub">
+              Transforme cada pedalada em renda real: o cliente paga direto para você, sem taxas e sem intermediários.
+            </p>
+          </div>
+
+          <div class="benefits-grid-3">
+            <article class="info-card">
+              <div class="info-card-copy">
+                <h3>Horário flexível</h3>
+                <p>Fique online nos horários que combinam com sua rotina. Sem escala fixa e sem meta mínima.</p>
+              </div>
+              <img src="assets/icons/illo-calendar.svg" alt="" class="info-card-illo" width="64" height="64">
+            </article>
+
+            <article class="info-card">
+              <div class="info-card-copy">
+                <h3>Ganho 100% real, sem taxas</h3>
+                <p>O valor combinado fica inteiro com você. O cliente paga diretamente na entrega, sem descontos da plataforma.</p>
+              </div>
+              <img src="assets/icons/illo-wallet.svg" alt="" class="info-card-illo" width="64" height="64">
+            </article>
+
+            <article class="info-card">
+              <div class="info-card-copy">
+                <h3>Perto de casa</h3>
+                <p>Entregas leves em lojas e negócios do seu bairro. Rotas curtas, ruas que você já conhece e menos tempo parado.</p>
+              </div>
+              <img src="assets/icons/illo-pin.svg" alt="" class="info-card-illo" width="64" height="64">
+            </article>
+
+            <article class="info-card">
+              <div class="info-card-copy">
+                <h3>Pagamento direto na hora</h3>
+                <p>Sem carteira retida ou prazo para saque: combinou, entregou, recebeu direto do cliente via Pix ou dinheiro.</p>
+              </div>
+              <img src="assets/icons/illo-phone.svg" alt="" class="info-card-illo" width="64" height="64">
+            </article>
+
+            <article class="info-card">
+              <div class="info-card-copy">
+                <h3>Apenas volumes leves</h3>
+                <p>Entregas pensadas para bicicleta: documentos, sacolas e pacotes compactos, nunca cargas pesadas.</p>
+              </div>
+              <img src="assets/icons/illo-bike.svg" alt="" class="info-card-illo" width="64" height="64">
+            </article>
+
+            <article class="info-card">
+              <div class="info-card-copy">
+                <h3>Mais segurança</h3>
+                <p>Estabelecimento identificado, endereço confirmado e código de entrega em cada pedido.</p>
+              </div>
+              <img src="assets/icons/illo-shield.svg" alt="" class="info-card-illo" width="64" height="64">
+            </article>
+          </div>
+
+          <div class="partner-sub-block">
+            <h3 class="partner-subheading">Comece a pedalar em poucos passos</h3>
+            <div class="steps-row">
+              <article class="step-clean-card">
+                <h4>Encontre oportunidades perto de você</h4>
+                <p>Abra o mapa do GIRO e veja entregas leves disponíveis em lojas e negócios da sua região.</p>
+              </article>
+              <article class="step-clean-card">
+                <h4>Escolha uma entrega</h4>
+                <p>Confira distância, ponto de retirada e valor antes de aceitar. Você controla seu ritmo.</p>
+              </article>
+              <article class="step-clean-card">
+                <h4>Pedale e receba direto</h4>
+                <p>Conclua a entrega e receba o valor integral diretamente do cliente, sem taxas.</p>
+              </article>
+            </div>
+          </div>
+
+          <div class="partner-cta-bar">
+            <div>
+              <h3>Pronto para fazer seu próximo giro render?</h3>
+              <p>Cadastre-se para pedalar e receber 100% do valor das suas entregas na sua cidade.</p>
+            </div>
+            <button type="button" class="btn btn-pill-accent btn-lg-pill" data-open-auth="register-bike">
+              <span>Quero pedalar</span>
+              <i data-lucide="arrow-right"></i>
+            </button>
+          </div>
+        </section>
+
+        <!-- TAB 2: PARA COMÉRCIOS E NEGÓCIOS -->
+        <section class="partner-panel" id="panel-mercados" data-partner-panel="mercados">
+          <div class="partner-section-head">
+            <h2 class="partner-heading">Seu negócio mais perto de quem precisa</h2>
+            <p class="partner-sub">
+              Ideal para lojas, farmácias, padarias, papelarias, conveniências, mercados e qualquer negócio local com entregas leves — sem cargas grandes e sem frota fixa.
+            </p>
+          </div>
+
+          <div class="merchant-hero-card">
+            <div class="merchant-hero-copy">
+              <h3>Entregas rápidas para qualquer segmento de volumes leves</h3>
+              <p>
+                De remédios e roupas a documentos, cosméticos e compras rápidas: ciclistas do GIRO retiram no seu balcão e entregam na porta do cliente em poucos minutos, sem depender do trânsito.
+              </p>
+              <button type="button" class="btn btn-pill-accent btn-lg-pill" data-open-auth="register-store">
+                <span>Cadastrar meu negócio</span>
+                <i data-lucide="arrow-right"></i>
+              </button>
+            </div>
+            <img src="assets/icons/illo-store.svg" alt="Comércio parceiro GIRO" class="merchant-hero-illo" width="120" height="120">
+          </div>
+
+          <div class="benefits-grid-2">
+            <article class="info-card">
+              <div class="info-card-copy">
+                <h3>Todos os segmentos de entregas leves</h3>
+                <p>Lojas de roupas, farmácias, óticas, padarias, papelarias, pet shops, conveniências e restaurantes locais.</p>
+              </div>
+              <img src="assets/icons/illo-market.svg" alt="" class="info-card-illo" width="64" height="64">
+            </article>
+
+            <article class="info-card">
+              <div class="info-card-copy">
+                <h3>Solicitação de entregadores sob demanda</h3>
+                <p>Chame um ciclista disponível em poucos cliques assim que o pedido estiver pronto no balcão.</p>
+              </div>
+              <img src="assets/icons/illo-bike.svg" alt="" class="info-card-illo" width="64" height="64">
+            </article>
+
+            <article class="info-card">
+              <div class="info-card-copy">
+                <h3>Acompanhamento das entregas</h3>
+                <p>Visibilidade em tempo real da retirada na sua loja até a confirmação na mão do cliente.</p>
+              </div>
+              <img src="assets/icons/illo-pin.svg" alt="" class="info-card-illo" width="64" height="64">
+            </article>
+
+            <article class="info-card">
+              <div class="info-card-copy">
+                <h3>Pagamento direto e transparente</h3>
+                <p>Sem taxas escondidas: o pagamento da entrega vai direto para o ciclista, mantendo custos justos no bairro.</p>
+              </div>
+              <img src="assets/icons/illo-commerce.svg" alt="" class="info-card-illo" width="64" height="64">
+            </article>
+          </div>
+        </section>
+
+        <!-- TAB 3: COMO FUNCIONA (CICLISTAS + NEGÓCIOS) -->
+        <section class="partner-panel" id="panel-como-funciona" data-partner-panel="como-funciona">
+          <div class="partner-section-head">
+            <h2 class="partner-heading">Como funciona o GIRO</h2>
+            <p class="partner-sub">
+              Um fluxo direto que conecta quem precisa enviar, negócios locais de volumes leves e ciclistas em movimento — sem taxas sobre o ganho.
+            </p>
+          </div>
+
+          <div class="how-columns">
+            <div class="how-column">
+              <div class="how-col-header">
+                <img src="assets/icons/illo-bike.svg" alt="" width="44" height="44">
+                <div>
+                  <h3>Para ciclistas</h3>
+                  <span>Autonomia total e ganho real sem taxas</span>
+                </div>
+              </div>
+
+              <ul class="how-list">
+                <li>
+                  <div>
+                    <strong>Encontre oportunidades perto de você</strong>
+                    <p>Ative sua disponibilidade e veja no mapa os pedidos leves de lojas e comércios próximos.</p>
+                  </div>
+                </li>
+                <li>
+                  <div>
+                    <strong>Escolha uma entrega</strong>
+                    <p>Veja distância, trajeto e valor combinado antes de confirmar.</p>
+                  </div>
+                </li>
+                <li>
+                  <div>
+                    <strong>Pedale e receba direto</strong>
+                    <p>Entregue com código de confirmação e receba o valor integral diretamente do cliente, sem carteira retida e sem taxas.</p>
+                  </div>
+                </li>
+              </ul>
+            </div>
+
+            <div class="how-column">
+              <div class="how-col-header">
+                <img src="assets/icons/illo-store.svg" alt="" width="44" height="44">
+                <div>
+                  <h3>Para comércios e negócios</h3>
+                  <span>Apenas a loja solicita entregadores</span>
+                </div>
+              </div>
+
+              <ul class="how-list">
+                <li>
+                  <div>
+                    <strong>Receba o pedido do cliente</strong>
+                    <p>O cliente escolhe os produtos do seu comércio cadastrado. Você recebe os itens, o valor e o endereço no app.</p>
+                  </div>
+                </li>
+                <li>
+                  <div>
+                    <strong>Solicite o ciclista pelo app GIRO</strong>
+                    <p>Com o pedido leve separado no balcão, apenas a sua loja aciona o ciclista mais próximo para retirar.</p>
+                  </div>
+                </li>
+                <li>
+                  <div>
+                    <strong>Acompanhe até a entrega final</strong>
+                    <p>Você e seu cliente acompanham o trajeto em tempo real até a confirmação na porta de entrega.</p>
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="partner-cta-bar">
+            <div>
+              <h3>Escolha seu perfil para participar do GIRO</h3>
+              <p>A plataforma está conectando os primeiros bairros para ciclistas e negócios locais.</p>
+            </div>
+            <div class="partner-cta-buttons">
+              <button type="button" class="btn btn-pill-accent" data-open-auth="register-bike">
+                Quero pedalar
+              </button>
+              <button type="button" class="btn btn-pill-dark" data-open-auth="register-store">
+                Cadastrar negócio
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       TELA LIMPA DE LOGIN, CADASTRO (CLIENTE / BIKE / LOJA) E ANÁLISE
+       ======================================================================== -->
+  <div class="auth-view" id="authView" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="authStepTitle">
+    <header class="auth-header">
+      <div class="container auth-header-inner">
+        <button type="button" class="brand" id="authLogoBack" aria-label="Voltar para o início">
+          <img src="assets/images/giro-logo.png" alt="GIRO" class="brand-logo" width="90" height="21">
+        </button>
+        <button type="button" class="auth-close-btn" id="closeAuthView" aria-label="Fechar tela de acesso">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+    </header>
+
+    <div class="auth-main">
+      <form class="auth-card" id="authForm" novalidate>
+        <!-- LOGIN STEP 1: Telefone ou e-mail -->
+        <div class="auth-step is-active" data-auth-step="login-contact">
+          <h2 class="auth-title" id="authStepTitle">Qual é o seu telefone ou e-mail?</h2>
+          <p class="auth-subtitle">Use os dados da sua conta.</p>
+
+          <label for="loginContactInput" class="auth-label">Telefone ou e-mail</label>
+          <input
+            type="text"
+            id="loginContactInput"
+            class="auth-input"
+            placeholder="Digite seu telefone ou e-mail"
+            autocomplete="username"
+          >
+          <p class="auth-error" data-error-for="login-contact" aria-live="polite"></p>
+
+          <div class="auth-actions">
+            <button type="button" class="auth-btn-primary" data-auth-next="login-password">
+              <span>Continuar</span>
+              <i data-lucide="arrow-right"></i>
+            </button>
+          </div>
+
+          <button type="button" class="auth-switch-link" data-auth-goto="register-role">
+            Criar conta
+          </button>
+        </div>
+
+        <!-- LOGIN STEP 2: Senha -->
+        <div class="auth-step" data-auth-step="login-password">
+          <h2 class="auth-title">Qual é a sua senha?</h2>
+          <p class="auth-subtitle" id="loginContactEcho">Digite sua senha para entrar.</p>
+
+          <label for="loginPasswordInput" class="auth-label">Senha</label>
+          <input
+            type="password"
+            id="loginPasswordInput"
+            class="auth-input"
+            placeholder="Digite sua senha"
+            autocomplete="current-password"
+          >
+          <p class="auth-error" data-error-for="login-password" aria-live="polite"></p>
+
+          <div class="auth-actions has-back">
+            <button type="button" class="auth-btn-back" data-auth-goto="login-contact">Voltar</button>
+            <button type="button" class="auth-btn-primary" data-auth-finish="login">
+              <span>Entrar</span>
+              <i data-lucide="arrow-right"></i>
+            </button>
+          </div>
+
+          <button type="button" class="auth-switch-link" data-auth-goto="register-role">
+            Criar conta
+          </button>
+        </div>
+
+        <!-- REGISTER ROLE PICKER (Clean list, no heavy boxes) -->
+        <div class="auth-step" data-auth-step="register-role">
+          <h2 class="auth-title">Como você quer usar o GIRO?</h2>
+          <p class="auth-subtitle">Escolha seu perfil para começar o cadastro.</p>
+
+          <div class="role-clean-list">
+            <button type="button" class="role-clean-item" data-start-role="bike">
+              <img src="assets/icons/illo-bike.svg" alt="" class="role-clean-illo" width="52" height="52">
+              <span class="role-clean-copy">
+                <strong>Ciclista entregador</strong>
+                <span>Cadastre-se aqui e use o aplicativo GIRO para pedalar</span>
+              </span>
+              <i data-lucide="chevron-right" class="role-clean-arrow"></i>
+            </button>
+
+            <button type="button" class="role-clean-item" data-start-role="store">
+              <img src="assets/icons/illo-store.svg" alt="" class="role-clean-illo" width="52" height="52">
+              <span class="role-clean-copy">
+                <strong>Loja ou comércio</strong>
+                <span>Receba pedidos e solicite ciclistas pelo app GIRO</span>
+              </span>
+              <i data-lucide="chevron-right" class="role-clean-arrow"></i>
+            </button>
+
+            <button type="button" class="role-clean-item" data-start-role="client">
+              <img src="assets/icons/illo-user.svg" alt="" class="role-clean-illo" width="52" height="52">
+              <span class="role-clean-copy">
+                <strong>Cliente</strong>
+                <span>Peça produtos dos comércios cadastrados da cidade</span>
+              </span>
+              <i data-lucide="chevron-right" class="role-clean-arrow"></i>
+            </button>
+          </div>
+
+          <button type="button" class="auth-switch-link" data-auth-goto="login-contact">
+            Já tem conta? Entrar
+          </button>
+        </div>
+
+        <!-- ================= CLIENT REGISTER ================= -->
+        <div class="auth-step" data-auth-step="client-name">
+          <h2 class="auth-title">Qual é o seu nome?</h2>
+          <p class="auth-subtitle">Digite seu nome completo.</p>
+          <label for="clientNameInput" class="auth-label">Nome completo</label>
+          <input type="text" id="clientNameInput" class="auth-input" placeholder="Como podemos chamar você?" autocomplete="name">
+          <p class="auth-error" data-error-for="client-name" aria-live="polite"></p>
+          <div class="auth-actions has-back">
+            <button type="button" class="auth-btn-back" data-auth-goto="register-role">Voltar</button>
+            <button type="button" class="auth-btn-primary" data-auth-next="client-contact">
+              <span>Continuar</span><i data-lucide="arrow-right"></i>
+            </button>
+          </div>
+          <button type="button" class="auth-switch-link" data-auth-goto="login-contact">Já tem conta? Entrar</button>
+        </div>
+
+        <div class="auth-step" data-auth-step="client-contact">
+          <h2 class="auth-title">Como podemos falar com você?</h2>
+          <p class="auth-subtitle">Informe seu telefone ou e-mail.</p>
+          <label for="clientContactInput" class="auth-label">Telefone ou e-mail</label>
+          <input type="text" id="clientContactInput" class="auth-input" placeholder="Digite seu telefone ou e-mail" autocomplete="email">
+          <p class="auth-error" data-error-for="client-contact" aria-live="polite"></p>
+          <div class="auth-actions has-back">
+            <button type="button" class="auth-btn-back" data-auth-goto="client-name">Voltar</button>
+            <button type="button" class="auth-btn-primary" data-auth-next="client-password">
+              <span>Continuar</span><i data-lucide="arrow-right"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="auth-step" data-auth-step="client-password">
+          <h2 class="auth-title">Crie uma senha</h2>
+          <p class="auth-subtitle">Use pelo menos 8 caracteres.</p>
+          <label for="clientPasswordInput" class="auth-label">Senha</label>
+          <input type="password" id="clientPasswordInput" class="auth-input" placeholder="Digite sua senha" autocomplete="new-password">
+          <p class="auth-error" data-error-for="client-password" aria-live="polite"></p>
+          <div class="auth-actions has-back">
+            <button type="button" class="auth-btn-back" data-auth-goto="client-contact">Voltar</button>
+            <button type="button" class="auth-btn-primary" data-auth-finish="client">
+              <span>Criar conta</span><i data-lucide="arrow-right"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- ================= BIKE (CICLISTA) REGISTER ================= -->
+        <div class="auth-step" data-auth-step="bike-name">
+          <h2 class="auth-title">Qual é o seu nome?</h2>
+          <p class="auth-subtitle">Digite seu nome completo para o cadastro de ciclista.</p>
+          <label for="bikeNameInput" class="auth-label">Nome completo</label>
+          <input type="text" id="bikeNameInput" class="auth-input" placeholder="Seu nome completo" autocomplete="name">
+          <p class="auth-error" data-error-for="bike-name" aria-live="polite"></p>
+          <div class="auth-actions has-back">
+            <button type="button" class="auth-btn-back" data-auth-goto="register-role">Voltar</button>
+            <button type="button" class="auth-btn-primary" data-auth-next="bike-cpf">
+              <span>Continuar</span><i data-lucide="arrow-right"></i>
+            </button>
+          </div>
+          <button type="button" class="auth-switch-link" data-auth-goto="login-contact">Já tem conta? Entrar</button>
+        </div>
+
+        <div class="auth-step" data-auth-step="bike-cpf">
+          <h2 class="auth-title">Qual é o seu CPF?</h2>
+          <p class="auth-subtitle">Usado apenas para validação do seu cadastro.</p>
+          <label for="bikeCpfInput" class="auth-label">CPF</label>
+          <input type="text" id="bikeCpfInput" class="auth-input" data-mask="cpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00">
+          <p class="auth-error" data-error-for="bike-cpf" aria-live="polite"></p>
+          <div class="auth-actions has-back">
+            <button type="button" class="auth-btn-back" data-auth-goto="bike-name">Voltar</button>
+            <button type="button" class="auth-btn-primary" data-auth-next="bike-age">
+              <span>Continuar</span><i data-lucide="arrow-right"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="auth-step" data-auth-step="bike-age">
+          <h2 class="auth-title">Qual é a sua idade?</h2>
+          <p class="auth-subtitle">Permitimos menores a partir de 14 anos com autorização do responsável.</p>
+          <label for="bikeAgeInput" class="auth-label">Idade</label>
+          <input type="number" id="bikeAgeInput" class="auth-input" min="14" max="90" inputmode="numeric" placeholder="Ex.: 17">
+          <p class="auth-hint" id="bikeMinorHint" hidden>Menor de 18 anos: o cadastro seguirá para análise com validação de responsável.</p>
+          <p class="auth-error" data-error-for="bike-age" aria-live="polite"></p>
+          <div class="auth-actions has-back">
+            <button type="button" class="auth-btn-back" data-auth-goto="bike-cpf">Voltar</button>
+            <button type="button" class="auth-btn-primary" data-auth-next="bike-contact">
+              <span>Continuar</span><i data-lucide="arrow-right"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="auth-step" data-auth-step="bike-contact">
+          <h2 class="auth-title">Como podemos falar com você?</h2>
+          <p class="auth-subtitle">Informe seu telefone ou e-mail para o retorno da análise.</p>
+          <label for="bikeContactInput" class="auth-label">Telefone ou e-mail</label>
+          <input type="text" id="bikeContactInput" class="auth-input" placeholder="(00) 90000-0000 ou e-mail">
+          <p class="auth-error" data-error-for="bike-contact" aria-live="polite"></p>
+          <div class="auth-actions has-back">
+            <button type="button" class="auth-btn-back" data-auth-goto="bike-age">Voltar</button>
+            <button type="button" class="auth-btn-primary" data-auth-next="bike-photo">
+              <span>Continuar</span><i data-lucide="arrow-right"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- CAMERA ONLY: Foto da bike -->
+        <div class="auth-step" data-auth-step="bike-photo" data-camera-step="bike" data-facing="environment">
+          <h2 class="auth-title">Tire uma foto da sua bike</h2>
+          <p class="auth-subtitle">Use a câmera agora para mostrar sua bicicleta inteira. Não é permitido enviar da galeria.</p>
+
+          <div class="camera-stage" data-camera-stage="bike">
+            <video class="camera-video" data-camera-video="bike" autoplay playsinline muted hidden></video>
+            <img class="camera-preview" data-camera-preview="bike" alt="Prévia da foto da bicicleta" hidden>
+            <div class="camera-placeholder" data-camera-placeholder="bike">
+              <i data-lucide="camera"></i>
+              <span>Aguardando câmera</span>
+            </div>
+            <input type="file" accept="image/*" capture="environment" class="sr-only" data-camera-fallback="bike">
+          </div>
+
+          <div class="camera-bar">
+            <button type="button" class="camera-trigger-btn" data-camera-capture="bike">
+              <i data-lucide="camera"></i>
+              <span>Tirar foto</span>
+            </button>
+            <button type="button" class="camera-retake-btn" data-camera-retake="bike" hidden>
+              <i data-lucide="rotate-ccw"></i>
+              <span>Tirar novamente</span>
+            </button>
+          </div>
+
+          <p class="auth-error" data-error-for="bike-photo" aria-live="polite"></p>
+          <div class="auth-actions has-back">
+            <button type="button" class="auth-btn-back" data-auth-goto="bike-contact">Voltar</button>
+            <button type="button" class="auth-btn-primary" data-auth-next="bike-rider-photo">
+              <span>Continuar</span><i data-lucide="arrow-right"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- CAMERA ONLY: Foto do condutor -->
+        <div class="auth-step" data-auth-step="bike-rider-photo" data-camera-step="rider" data-facing="user">
+          <h2 class="auth-title">Agora, uma foto sua</h2>
+          <p class="auth-subtitle">Tire uma foto do condutor da bike com a câmera em um local iluminado.</p>
+
+          <div class="camera-stage" data-camera-stage="rider">
+            <video class="camera-video" data-camera-video="rider" autoplay playsinline muted hidden></video>
+            <img class="camera-preview" data-camera-preview="rider" alt="Prévia da foto do condutor" hidden>
+            <div class="camera-placeholder" data-camera-placeholder="rider">
+              <i data-lucide="camera"></i>
+              <span>Aguardando câmera</span>
+            </div>
+            <input type="file" accept="image/*" capture="user" class="sr-only" data-camera-fallback="rider">
+          </div>
+
+          <div class="camera-bar">
+            <button type="button" class="camera-trigger-btn" data-camera-capture="rider">
+              <i data-lucide="camera"></i>
+              <span>Tirar foto</span>
+            </button>
+            <button type="button" class="camera-retake-btn" data-camera-retake="rider" hidden>
+              <i data-lucide="rotate-ccw"></i>
+              <span>Tirar novamente</span>
+            </button>
+          </div>
+
+          <p class="auth-error" data-error-for="bike-rider-photo" aria-live="polite"></p>
+          <div class="auth-actions has-back">
+            <button type="button" class="auth-btn-back" data-auth-goto="bike-photo">Voltar</button>
+            <button type="button" class="auth-btn-primary" data-auth-next="bike-password">
+              <span>Continuar</span><i data-lucide="arrow-right"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="auth-step" data-auth-step="bike-password">
+          <h2 class="auth-title">Crie uma senha</h2>
+          <p class="auth-subtitle">Use pelo menos 8 caracteres para acessar sua conta.</p>
+          <label for="bikePasswordInput" class="auth-label">Senha</label>
+          <input type="password" id="bikePasswordInput" class="auth-input" placeholder="Digite sua senha" autocomplete="new-password">
+          <p class="auth-error" data-error-for="bike-password" aria-live="polite"></p>
+          <div class="auth-actions has-back">
+            <button type="button" class="auth-btn-back" data-auth-goto="bike-rider-photo">Voltar</button>
+            <button type="button" class="auth-btn-primary" data-auth-finish="bike">
+              <span>Enviar para análise</span><i data-lucide="arrow-right"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- ================= STORE (LOJA / COMÉRCIO) REGISTER ================= -->
+        <div class="auth-step" data-auth-step="store-name">
+          <h2 class="auth-title">Qual é o nome da sua loja?</h2>
+          <p class="auth-subtitle">Nome do comércio ou negócio como os clientes conhecem.</p>
+          <label for="storeNameInput" class="auth-label">Nome da loja</label>
+          <input type="text" id="storeNameInput" class="auth-input" placeholder="Ex.: Farmácia Central, Padaria São José">
+          <p class="auth-error" data-error-for="store-name" aria-live="polite"></p>
+          <div class="auth-actions has-back">
+            <button type="button" class="auth-btn-back" data-auth-goto="register-role">Voltar</button>
+            <button type="button" class="auth-btn-primary" data-auth-next="store-owner">
+              <span>Continuar</span><i data-lucide="arrow-right"></i>
+            </button>
+          </div>
+          <button type="button" class="auth-switch-link" data-auth-goto="login-contact">Já tem conta? Entrar</button>
+        </div>
+
+        <div class="auth-step" data-auth-step="store-owner">
+          <h2 class="auth-title">Quem é o responsável?</h2>
+          <p class="auth-subtitle">Informe o nome completo do responsável pela loja.</p>
+          <label for="storeOwnerInput" class="auth-label">Nome do responsável</label>
+          <input type="text" id="storeOwnerInput" class="auth-input" placeholder="Nome completo do responsável">
+          <p class="auth-error" data-error-for="store-owner" aria-live="polite"></p>
+          <div class="auth-actions has-back">
+            <button type="button" class="auth-btn-back" data-auth-goto="store-name">Voltar</button>
+            <button type="button" class="auth-btn-primary" data-auth-next="store-cpf">
+              <span>Continuar</span><i data-lucide="arrow-right"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="auth-step" data-auth-step="store-cpf">
+          <h2 class="auth-title">CPF do responsável</h2>
+          <p class="auth-subtitle">Usado para validar a titularidade do negócio.</p>
+          <label for="storeCpfInput" class="auth-label">CPF</label>
+          <input type="text" id="storeCpfInput" class="auth-input" data-mask="cpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00">
+          <p class="auth-error" data-error-for="store-cpf" aria-live="polite"></p>
+          <div class="auth-actions has-back">
+            <button type="button" class="auth-btn-back" data-auth-goto="store-owner">Voltar</button>
+            <button type="button" class="auth-btn-primary" data-auth-next="store-address">
+              <span>Continuar</span><i data-lucide="arrow-right"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="auth-step" data-auth-step="store-address">
+          <h2 class="auth-title">Onde fica a sua loja?</h2>
+          <p class="auth-subtitle">Puxamos sua rua automaticamente pela localização. Ajuste se precisar.</p>
+          <label for="storeAddressInput" class="auth-label">Rua e número da loja</label>
+          <input type="text" id="storeAddressInput" class="auth-input" placeholder="Rua, número e bairro">
+          <button type="button" class="auth-inline-gps" id="storeUseGpsBtn">
+            <i data-lucide="locate-fixed"></i>
+            <span>Atualizar pela minha localização atual</span>
+          </button>
+          <p class="auth-error" data-error-for="store-address" aria-live="polite"></p>
+          <div class="auth-actions has-back">
+            <button type="button" class="auth-btn-back" data-auth-goto="store-cpf">Voltar</button>
+            <button type="button" class="auth-btn-primary" data-auth-next="store-photo">
+              <span>Continuar</span><i data-lucide="arrow-right"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- CAMERA ONLY: Foto da loja -->
+        <div class="auth-step" data-auth-step="store-photo" data-camera-step="store" data-facing="environment">
+          <h2 class="auth-title">Tire uma foto da loja</h2>
+          <p class="auth-subtitle">Use a câmera agora para fotografar a fachada ou balcão. Não é permitido selecionar da galeria.</p>
+
+          <div class="camera-stage" data-camera-stage="store">
+            <video class="camera-video" data-camera-video="store" autoplay playsinline muted hidden></video>
+            <img class="camera-preview" data-camera-preview="store" alt="Prévia da foto da loja" hidden>
+            <div class="camera-placeholder" data-camera-placeholder="store">
+              <i data-lucide="camera"></i>
+              <span>Aguardando câmera</span>
+            </div>
+            <input type="file" accept="image/*" capture="environment" class="sr-only" data-camera-fallback="store">
+          </div>
+
+          <div class="camera-bar">
+            <button type="button" class="camera-trigger-btn" data-camera-capture="store">
+              <i data-lucide="camera"></i>
+              <span>Tirar foto</span>
+            </button>
+            <button type="button" class="camera-retake-btn" data-camera-retake="store" hidden>
+              <i data-lucide="rotate-ccw"></i>
+              <span>Tirar novamente</span>
+            </button>
+          </div>
+
+          <p class="auth-error" data-error-for="store-photo" aria-live="polite"></p>
+          <div class="auth-actions has-back">
+            <button type="button" class="auth-btn-back" data-auth-goto="store-address">Voltar</button>
+            <button type="button" class="auth-btn-primary" data-auth-next="store-password">
+              <span>Continuar</span><i data-lucide="arrow-right"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="auth-step" data-auth-step="store-password">
+          <h2 class="auth-title">Crie uma senha</h2>
+          <p class="auth-subtitle">Use pelo menos 8 caracteres para acessar o painel da loja.</p>
+          <label for="storePasswordInput" class="auth-label">Senha</label>
+          <input type="password" id="storePasswordInput" class="auth-input" placeholder="Digite sua senha" autocomplete="new-password">
+          <p class="auth-error" data-error-for="store-password" aria-live="polite"></p>
+          <div class="auth-actions has-back">
+            <button type="button" class="auth-btn-back" data-auth-goto="store-photo">Voltar</button>
+            <button type="button" class="auth-btn-primary" data-auth-finish="store">
+              <span>Enviar para análise</span><i data-lucide="arrow-right"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- ================= CADASTRO EM ANÁLISE + BAIXAR APP (CICLISTA E LOJA) ================= -->
+        <div class="auth-step" data-auth-step="analysis-pending">
+          <img src="assets/icons/illo-clock.svg" alt="" class="analysis-hero-illo" width="68" height="68">
+
+          <h2 class="auth-title" id="analysisTitle">Cadastro em análise</h2>
+          <p class="auth-subtitle" id="analysisSubtitle">
+            Recebemos seus dados e fotos. As funções de operação acontecem exclusivamente no aplicativo GIRO — baixe o app e acompanhe o retorno da análise.
+          </p>
+
+          <ul class="analysis-status-list" id="analysisChecklist">
+            <li>
+              <img src="assets/icons/illo-user.svg" alt="" class="analysis-illo" width="44" height="44">
+              <div>
+                <strong>Dados recebidos</strong>
+                <span id="analysisProfileMeta">Informações registradas para conferência</span>
+              </div>
+            </li>
+            <li>
+              <img src="assets/icons/illo-camera.svg" alt="" class="analysis-illo" width="44" height="44">
+              <div>
+                <strong>Fotos capturadas na hora</strong>
+                <span id="analysisPhotoMeta">Imagens enviadas direto pela câmera</span>
+              </div>
+            </li>
+            <li>
+              <img src="assets/icons/illo-shield.svg" alt="" class="analysis-illo" id="analysisThirdIcon" width="44" height="44">
+              <div>
+                <strong id="analysisThirdTitle">Aguardando verificação</strong>
+                <span id="analysisAppMeta">O download do aplicativo será liberado apenas após a verificação da análise</span>
+              </div>
+            </li>
+          </ul>
+
+          <div class="app-download-row" id="appDownloadRow" hidden>
+            <button type="button" class="app-store-btn" data-app-store="android">
+              <i data-lucide="smartphone"></i>
+              <span>Baixar para Android</span>
+            </button>
+            <button type="button" class="app-store-btn" data-app-store="ios">
+              <i data-lucide="smartphone"></i>
+              <span>Baixar para iPhone</span>
+            </button>
+          </div>
+          <p class="auth-hint" id="appDownloadNotice" hidden></p>
+
+          <div class="auth-actions">
+            <button type="button" class="auth-btn-primary" id="analysisBackHome">
+              <span>Voltar ao início</span>
+              <i data-lucide="arrow-right"></i>
+            </button>
+          </div>
+
+          <button type="button" class="auth-switch-link" id="analysisResetBtn">
+            Entrar com outra conta
+          </button>
+        </div>
+
+        <!-- DONE STEP: Cliente / Login -->
+        <div class="auth-step" data-auth-step="auth-done">
+          <div class="auth-done-icon" aria-hidden="true">
+            <i data-lucide="check"></i>
+          </div>
+          <h2 class="auth-title" id="authDoneTitle">Tudo pronto!</h2>
+          <p class="auth-subtitle" id="authDoneDesc"></p>
+
+          <div class="auth-actions">
+            <button type="button" class="auth-btn-primary" id="authDoneClose">
+              <span>Voltar ao mapa</span>
+              <i data-lucide="arrow-right"></i>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Clean Modal (Termos / Privacidade) -->
+  <div class="modal-backdrop" id="giroModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <span class="modal-badge" id="modalBadge">GIRO</span>
+        <button type="button" class="modal-close" id="modalClose" aria-label="Fechar janela">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <h3 class="modal-title" id="modalTitle">Acessar sua conta</h3>
+      <p class="modal-desc" id="modalDesc"></p>
+
+      <div class="modal-details" id="modalDetails"></div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-pill-dark" id="modalDismiss">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mapbox GL JS -->
+  <script src="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js"></script>
+  <!-- Lucide Icons via CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Local Config (Mapbox Token) -->
+  <script src="js/config.js"></script>
+  <!-- Vanilla JS -->
+  <script src="js/script.js"></script>
+</body>
+</html>

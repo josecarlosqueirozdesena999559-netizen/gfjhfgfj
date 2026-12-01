@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="76" height="76" viewBox="0 0 76 76" fill="none">
+  <ellipse cx="36" cy="63" rx="22" ry="5" fill="#080A08" fill-opacity="0.5"/>
+  <!-- Calendar Card -->
+  <rect x="14" y="18" width="44" height="42" rx="8" fill="#FFFFFF"/>
+  <!-- Top Green Header -->
+  <path d="M14 26C14 21.5817 17.5817 18 22 18H50C54.4183 18 58 21.5817 58 26V31H14V26Z" fill="#A8F22A"/>
+  <!-- Rings -->
+  <rect x="24" y="13" width="5" height="10" rx="2.5" fill="#2A302A"/>
+  <rect x="43" y="13" width="5" height="10" rx="2.5" fill="#2A302A"/>
+  <!-- Calendar Grid Dots -->
+  <rect x="22" y="38" width="6" height="6" rx="1.5" fill="#D5D9D3"/>
+  <rect x="32" y="38" width="6" height="6" rx="1.5" fill="#D5D9D3"/>
+  <rect x="22" y="48" width="6" height="6" rx="1.5" fill="#D5D9D3"/>
+  <!-- Clock Badge -->
+  <circle cx="53" cy="50" r="12" fill="#151815" stroke="#A8F22A" stroke-width="2.5"/>
+  <path d="M53 44V50L57 52.5" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
