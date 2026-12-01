@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#080A08">
+  <title>GIRO Lojista — Solicitar Corrida, Pedidos e Vitrine</title>
+
+  <link rel="icon" type="image/png" href="assets/icons/favicon.png">
+
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Mapbox GL JS CSS -->
+  <link href="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css" rel="stylesheet">
+
+  <!-- Merchant Styles -->
+  <link rel="stylesheet" href="css/loja.css">
+</head>
+<body>
+  <div class="loja-shell">
+    <!-- Sidebar -->
+    <aside class="loja-sidebar" id="lojaSidebar" aria-label="Menu do lojista">
+      <div class="sidebar-top">
+        <a href="index.html" class="sidebar-brand" title="GIRO">
+          <img src="assets/images/giro-logo.png" alt="GIRO" class="brand-logo" width="84" height="20">
+          <span class="store-tag">Loja</span>
+        </a>
+        <button type="button" class="sidebar-close-btn" id="lojaSidebarClose" aria-label="Fechar menu">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <div class="store-profile-chip">
+        <span class="store-avatar" id="storeAvatarInitials">PC</span>
+        <div class="store-profile-meta">
+          <strong id="sidebarStoreName">Padaria Central</strong>
+          <span>Comércio ativo</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button type="button" class="side-link is-active" data-loja-section="inicio">
+          <i data-lucide="navigation"></i>
+          <span>Início</span>
+        </button>
+
+        <button type="button" class="side-link" data-loja-section="pedidos">
+          <i data-lucide="clipboard-list"></i>
+          <span>Pedidos</span>
+          <span class="side-badge" id="ordersBadge">0</span>
+        </button>
+
+        <button type="button" class="side-link" data-loja-section="vitrine">
+          <i data-lucide="shopping-bag"></i>
+          <span>Vitrine</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button type="button" class="side-back-link" id="lojaLogoutBtn">
+          <i data-lucide="log-out"></i>
+          <span>Sair da loja</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="sidebar-backdrop" id="lojaSidebarBackdrop"></div>
+
+    <!-- Main Area -->
+    <div class="loja-main">
+      <header class="loja-topbar">
+        <div class="topbar-left">
+          <button type="button" class="mobile-menu-btn" id="lojaMobileMenuBtn" aria-label="Abrir menu">
+            <i data-lucide="menu"></i>
+          </button>
+          <div>
+            <h1 class="topbar-title" id="lojaTopbarTitle">Solicitar corrida</h1>
+            <p class="topbar-sub" id="lojaTopbarSub">Chame um ciclista próximo para entregar o pedido da sua cliente.</p>
+          </div>
+        </div>
+      </header>
+
+      <div class="loja-content">
+        <!-- ================= ABA 1: INÍCIO (SOLICITAR CORRIDA + MAPA 3D) ================= -->
+        <section class="loja-section is-active" id="sec-inicio">
+          <div class="dispatch-grid">
+            <!-- Left: Form + Calling Driver State -->
+            <div class="dispatch-panel">
+              <!-- Form View -->
+              <div id="dispatchFormBox">
+                <div class="dispatch-card">
+                  <div class="field-group">
+                    <label for="lojaPickupInput" class="field-label">Local da loja (automático)</label>
+                    <div class="input-with-icon">
+                      <span class="dot-origin" aria-hidden="true"></span>
+                      <input
+                        type="text"
+                        id="lojaPickupInput"
+                        class="loja-input"
+                        value="Localizando sua loja..."
+                        placeholder="Endereço da loja"
+                        autocomplete="off"
+                      >
+                      <button type="button" class="inline-gps-btn" id="lojaGpsBtn" title="Atualizar localização">
+                        <i data-lucide="locate-fixed"></i>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="field-group">
+                    <label for="clientNameInput" class="field-label">Nome da cliente</label>
+                    <input
+                      type="text"
+                      id="clientNameInput"
+                      class="loja-input"
+                      placeholder="Ex.: Fernanda Oliveira"
+                      autocomplete="off"
+                    >
+                  </div>
+
+                  <div class="field-group field-autocomplete">
+                    <label for="lojaDropoffInput" class="field-label">Localização de entrega</label>
+                    <div class="input-with-icon">
+                      <span class="dot-dest" aria-hidden="true"></span>
+                      <input
+                        type="text"
+                        id="lojaDropoffInput"
+                        class="loja-input"
+                        placeholder="Digite a rua, número e bairro da cliente"
+                        autocomplete="off"
+                      >
+                    </div>
+                    <ul class="address-suggestions" id="lojaSuggestions" role="listbox" hidden></ul>
+                  </div>
+
+                  <!-- Payment Selector (Pix Highlighted) -->
+                  <div class="field-group">
+                    <span class="field-label">Forma de pagamento (direto ao ciclista)</span>
+                    <div class="payment-options" role="radiogroup" aria-label="Forma de pagamento">
+                      <button type="button" class="pay-chip is-active" data-pay-method="Pix">
+                        <i data-lucide="qr-code"></i>
+                        <span>Pix</span>
+                      </button>
+                      <button type="button" class="pay-chip" data-pay-method="Dinheiro">
+                        <i data-lucide="banknote"></i>
+                        <span>Dinheiro</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Real-time Trip Metrics (Valor, Distância, Horário de chegada) -->
+                  <div class="trip-summary-box" id="tripSummaryBox" hidden>
+                    <div class="trip-metric">
+                      <span>Valor</span>
+                      <strong class="is-accent" id="tripPriceVal">R$ 5,00</strong>
+                    </div>
+                    <div class="trip-metric">
+                      <span>Distância</span>
+                      <strong id="tripDistVal">0,5 km</strong>
+                    </div>
+                    <div class="trip-metric">
+                      <span>Chegada</span>
+                      <strong id="tripEtaVal">16:45</strong>
+                    </div>
+                  </div>
+
+                  <p class="form-error" id="dispatchError" aria-live="polite"></p>
+
+                  <button type="button" class="btn-call-driver" id="callDriverBtn">
+                    <span>Solicitar corrida</span>
+                    <i data-lucide="arrow-right"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Calling Drivers View (Uber-style Animated Running Lines) -->
+              <div class="calling-card" id="callingDriverBox" hidden>
+                <div class="calling-head">
+                  <span class="calling-pill">Chamando ciclistas próximos</span>
+                  <h2 class="calling-title">Procurando entregador...</h2>
+                  <p class="calling-sub">
+                    Conectando sua corrida com os ciclistas disponíveis mais perto da loja.
+                  </p>
+                </div>
+
+                <!-- Uber-style Animated Running Lines -->
+                <div class="uber-scan-lines" aria-hidden="true">
+                  <div class="scan-track"><span class="scan-runner runner-1"></span></div>
+                  <div class="scan-track"><span class="scan-runner runner-2"></span></div>
+                  <div class="scan-track"><span class="scan-runner runner-3"></span></div>
+                </div>
+
+                <dl class="calling-details" id="callingDetailsList"></dl>
+
+                <button type="button" class="btn-cancel-call" id="cancelCallBtn">
+                  Cancelar solicitação
+                </button>
+              </div>
+            </div>
+
+            <!-- Right: Animated 3D Mapbox Map -->
+            <div class="dispatch-map-wrap">
+              <div class="real-map-card" id="lojaMapCard">
+                <div id="lojaRealMap" class="real-map-canvas" aria-label="Mapa 3D de solicitação de corrida"></div>
+
+                <!-- Radar overlay when calling drivers -->
+                <div class="map-radar-badge" id="mapRadarBadge" hidden>
+                  <span class="radar-dot"></span>
+                  <span>Buscando ciclistas na região...</span>
+                </div>
+
+                <div class="map-controls" aria-label="Controles do mapa">
+                  <button type="button" class="map-ctrl-btn" id="lojaZoomIn" aria-label="Aumentar zoom">
+                    <i data-lucide="plus"></i>
+                  </button>
+                  <button type="button" class="map-ctrl-btn" id="lojaZoomOut" aria-label="Diminuir zoom">
+                    <i data-lucide="minus"></i>
+                  </button>
+                  <button type="button" class="map-ctrl-btn" id="lojaRecenter" aria-label="Centralizar mapa">
+                    <i data-lucide="crosshair"></i>
+                  </button>
+                </div>
+
+                <div class="map-status-strip">
+                  <span class="map-status-badge" id="lojaRegionLabel">Detectando localização...</span>
+                  <span class="map-status-eta" id="lojaEtaBadge" hidden></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= ABA 2: PEDIDOS ================= -->
+        <section class="loja-section" id="sec-pedidos">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Pedido</th>
+                  <th>Cliente</th>
+                  <th>Localização</th>
+                  <th>Pagamento</th>
+                  <th>Valor / Distância</th>
+                  <th>Status</th>
+                  <th class="col-right">Ação</th>
+                </tr>
+              </thead>
+              <tbody id="lojaOrdersBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ================= ABA 3: VITRINE ================= -->
+        <section class="loja-section" id="sec-vitrine">
+          <div class="vitrine-topbar">
+            <p class="vitrine-sub">Produtos visíveis para os clientes da cidade pedirem diretamente da sua loja.</p>
+            <button type="button" class="btn-add-product" id="toggleAddProductBtn">
+              <i data-lucide="plus"></i>
+              <span>Novo produto</span>
+            </button>
+          </div>
+
+          <!-- Inline Add Product Form -->
+          <form class="add-product-form" id="addProductForm" hidden>
+            <div class="add-product-grid">
+              <input type="text" id="prodNameInput" class="loja-input" placeholder="Nome do produto (Ex.: Bolo de cenoura)" required>
+              <input type="text" id="prodCatInput" class="loja-input" placeholder="Categoria (Ex.: Padaria, Bebidas)" required>
+              <input type="text" id="prodPriceInput" class="loja-input" placeholder="Preço (Ex.: 18,50)" required>
+              <button type="submit" class="btn-save-prod">Salvar na vitrine</button>
+            </div>
+          </form>
+
+          <div class="vitrine-grid" id="vitrineGrid"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mapbox GL JS -->
+  <script src="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js"></script>
+  <!-- Lucide Icons via CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Local Config -->
+  <script src="js/config.js"></script>
+  <!-- Merchant JS -->
+  <script src="js/loja.js"></script>
+</body>
+</html>

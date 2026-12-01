@@ -1572,6 +1572,21 @@ function initAuthFlow() {
           return;
         }
 
+        // 1b. Configured demo Store -> Painel do Lojista
+        if (
+          cfg.storeEmail &&
+          cfg.storePassword &&
+          typedContact === String(cfg.storeEmail).trim().toLowerCase() &&
+          password === String(cfg.storePassword)
+        ) {
+          sessionStorage.setItem(
+            'giro_store_session_v1',
+            JSON.stringify({ storeName: cfg.storeName || 'Padaria Central' })
+          );
+          window.location.href = 'loja.html';
+          return;
+        }
+
         // 2. Registered local accounts -> Route to each role's screen
         const acc = findLocalAccount(typedContact, password);
         if (acc) {
@@ -1582,21 +1597,24 @@ function initAuthFlow() {
             showStep('analysis-pending');
             return;
           }
+          if (acc.role === 'store') {
+            sessionStorage.setItem(
+              'giro_store_session_v1',
+              JSON.stringify({
+                storeName: acc.storeName || 'Sua Loja',
+                address: acc.address || ''
+              })
+            );
+            window.location.href = 'loja.html';
+            return;
+          }
           const doneTitle = document.getElementById('authDoneTitle');
           const doneDesc = document.getElementById('authDoneDesc');
-          if (acc.role === 'store') {
-            if (doneTitle) doneTitle.textContent = `${acc.storeName || 'Sua loja'} — Acesso via App`;
-            if (doneDesc) {
-              doneDesc.textContent =
-                'Lojas e comércios operam pelo aplicativo GIRO para receber pedidos dos clientes e chamar ciclistas.';
-            }
-          } else {
-            const firstName = (acc.name || 'você').split(/\s+/)[0];
-            if (doneTitle) doneTitle.textContent = `Olá, ${firstName}.`;
-            if (doneDesc) {
-              doneDesc.textContent =
-                'Como cliente, você pede produtos diretamente dos comércios cadastrados da cidade e o comércio aciona um ciclista do GIRO.';
-            }
+          const firstName = (acc.name || 'você').split(/\s+/)[0];
+          if (doneTitle) doneTitle.textContent = `Olá, ${firstName}.`;
+          if (doneDesc) {
+            doneDesc.textContent =
+              'Como cliente, você pede produtos diretamente dos comércios cadastrados da cidade e o comércio aciona um ciclista do GIRO.';
           }
           showStep('auth-done');
           return;
@@ -1659,18 +1677,16 @@ function initAuthFlow() {
           storeName: record.storeName,
           ownerName: record.ownerName,
           cpf: record.cpf,
+          address: record.address,
           contact: record.cpf,
           password
         });
 
-        const doneTitle = document.getElementById('authDoneTitle');
-        const doneDesc = document.getElementById('authDoneDesc');
-        if (doneTitle) doneTitle.textContent = `${record.storeName} cadastrada!`;
-        if (doneDesc) {
-          doneDesc.textContent =
-            'Lojas e comércios não passam por fila de análise. Baixe o aplicativo GIRO para receber pedidos dos clientes e solicitar ciclistas.';
-        }
-        showStep('auth-done');
+        sessionStorage.setItem(
+          'giro_store_session_v1',
+          JSON.stringify({ storeName: record.storeName, address: record.address })
+        );
+        window.location.href = 'loja.html';
         return;
       }
 

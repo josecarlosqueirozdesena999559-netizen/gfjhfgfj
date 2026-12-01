@@ -2,5 +2,8 @@
 window.GIRO_CONFIG = {
   mapboxToken: 'SEU_TOKEN_MAPBOX_AQUI',
   adminEmail: 'admin@giro.app',
-  adminPassword: 'DEFINA_UMA_SENHA_FORTE'
+  adminPassword: 'DEFINA_UMA_SENHA_FORTE',
+  storeEmail: 'loja@giro.app',
+  storePassword: 'DEFINA_UMA_SENHA_FORTE',
+  storeName: 'Minha Loja'
 };
